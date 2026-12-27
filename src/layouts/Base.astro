@@ -49,9 +49,6 @@ const canonical = new URL(page, Astro.site).href;
       document.documentElement.style.setProperty('--wy', y + 'px');
     });
   </script>
-  <script type="speculationrules" is:inline set:html={JSON.stringify({
-    prefetch: [{ where: { href_matches: url('*') }, eagerness: 'moderate' }],
-  })}></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
