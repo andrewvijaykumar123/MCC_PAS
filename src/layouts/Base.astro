@@ -29,12 +29,18 @@ const canonical = new URL(page, Astro.site).href;
   <meta property="og:description" content={description} />
   <meta property="og:image" content={new URL(url(image), Astro.site).href} />
   <meta name="twitter:card" content="summary" />
+  <!-- Inline on purpose: if this rule arrives with a stylesheet, Chrome can cancel the transition before it loads. -->
+  <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
   <script is:inline>
     // Remember where the visitor clicked so the next page can ripple out from there.
     addEventListener('click', (e) => {
       if (e.target.closest('a[href]') && (e.clientX || e.clientY)) sessionStorage.setItem('wave', e.clientX + ',' + e.clientY);
     }, true);
-    addEventListener('pagereveal', () => {
+    // A skipped transition is normal (fast taps, reduced motion), not an error.
+    addEventListener('pageswap', (e) => { const v = e.viewTransition; if (v) { v.ready.catch(() => {}); v.finished.catch(() => {}); } });
+    addEventListener('pagereveal', (e) => {
+      const v = e.viewTransition;
+      if (v) { v.ready.catch(() => {}); v.finished.catch(() => {}); }
       const p = sessionStorage.getItem('wave');
       sessionStorage.removeItem('wave');
       if (!p) return;

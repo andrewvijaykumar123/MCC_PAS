@@ -104,7 +104,7 @@ function prism(): Draw {
     const m = eta * cos - Math.sqrt(k); return [eta * dx + m * nx, eta * dy + m * ny];
   };
   return (c, w, h, t, _dt, hand) => {
-    const goal = hand.inside ? (hand.y / h - .5) * .5 : Math.sin(t * .6) * .16;
+    const goal = hand.inside ? (hand.x / w - .5) * .5 : Math.sin(t * .6) * .16;
     tilt += (goal - tilt) * .07;
     const s = Math.min(w * .42, h * .74), cx = w * .46, cy = h * .56, H = s * .866;
     const A: V = [cx, cy - H * .6], B: V = [cx - s / 2, cy + H * .4], C: V = [cx + s / 2, cy + H * .4];
@@ -202,7 +202,7 @@ export function mount(host: HTMLElement) {
     if (!run && frame) { cancelAnimationFrame(frame); frame = 0; }
   };
   new ResizeObserver(() => {
-    const d = Math.min(devicePixelRatio, 2);
+    const d = Math.min(devicePixelRatio, 2, Math.sqrt(2.4e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
     w = canvas.clientWidth; h = canvas.clientHeight;
     canvas.width = w * d; canvas.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); c.lineCap = c.lineJoin = 'round';
     if (reduce) for (let i = 0; i < 130; i++) paint(.016); else paint(0);
@@ -215,6 +215,8 @@ export function mount(host: HTMLElement) {
   document.querySelectorAll<HTMLElement>('[data-pick]').forEach((el) => {
     el.addEventListener('pointerenter', () => (hand.pick = Number(el.dataset.pick)));
     el.addEventListener('pointerleave', () => (hand.pick = -1));
+    el.addEventListener('focusin', () => (hand.pick = Number(el.dataset.pick)));  // keyboards and TV remotes
+    el.addEventListener('focusout', () => (hand.pick = -1));
   });
   button.hidden = reduce;
   button.addEventListener('click', () => { paused = !paused; button.textContent = paused ? 'Play' : 'Pause'; sync(); });

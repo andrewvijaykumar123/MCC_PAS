@@ -12,7 +12,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5.5rem; }
-main { overflow-x: clip; }
+main { overflow-x: hidden; overflow-x: clip; overflow-wrap: break-word; }
 body { margin: 0; background: var(--tank); color: var(--ink); font: 400 1.125rem/1.65 var(--display); }
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--maroon); text-underline-offset: .18em; text-decoration-thickness: 1px; }
@@ -46,14 +46,14 @@ section:not(.deep) + section:not(.deep):not(.strung) { border-top: 1px solid var
   transition: transform var(--t-quick) var(--ease-out), box-shadow var(--t-quick); }
 /* The fill spreads from wherever the pointer came in */
 .btn::before { content: ''; position: absolute; z-index: -1; left: var(--bx, 50%); top: var(--by, 50%); width: 36rem; height: 36rem; margin: -18rem; border-radius: 50%; background: var(--fill); transform: scale(0); transition: transform 550ms var(--ease-out); }
-.btn:hover::before { transform: scale(1); }
+@media (hover: hover) { .btn:hover::before { transform: scale(1); } }
 .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -10px #000a; text-decoration: none; }
 .btn:active { transform: translateY(0) scale(.98); }
 .btn.ghost { background: transparent; color: var(--maroon); --fill: var(--maroon); transition: transform var(--t-quick) var(--ease-out), color var(--t-base); }
-.btn.ghost:hover { color: #fff; }
+@media (hover: hover) { .btn.ghost:hover { color: #fff; } }
 .deep .btn { --fill: #ffd469; background: var(--sodium); border-color: var(--sodium); color: var(--deep); }
 .deep .btn.ghost { background: transparent; color: var(--on-deep); border-color: var(--on-deep-soft); }
-.deep .btn.ghost:hover { color: var(--deep); }
+@media (hover: hover) { .deep .btn.ghost:hover { color: var(--deep); } }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.5rem; }
 
 .facts { list-style: none; padding: 0; margin: 0; }
@@ -91,6 +91,10 @@ html:has(dialog[open]) .site-header { view-transition-name: none; }
 .sheet ul { list-style: none; padding: 0; }
 .sheet a { display: block; padding: .55rem 0; font-size: 1.7rem; color: var(--on-deep); text-decoration: none; }
 .sheet a[aria-current='page'] { color: var(--sodium); }
+/* Browsers without the popover API (motion.ts toggles .open) */
+.no-popover .sheet { display: none; position: fixed; inset: 0; z-index: 40; }
+.no-popover .sheet.open { display: block; }
+.sheet { overflow-y: auto; }
 .sheet:popover-open { animation: sheet-in var(--t-base) var(--ease-out); }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(-1rem); } }
 @media (max-width: 70rem) {
@@ -103,10 +107,21 @@ footer a { color: var(--sodium); }
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem; }
 footer img { width: 11rem; border-radius: .4rem; }
 
+/* The smallest phones and folded covers */
+@media (max-width: 22rem) {
+  .brand { white-space: normal; font-size: .9rem; } .brand small { display: none; }
+  .site-header .menu-btn { padding-inline: .9rem; flex: none; overflow-wrap: normal; }
+  .btn { max-width: 100%; overflow-wrap: anywhere; padding-inline: 1rem; }
+  main a { overflow-wrap: anywhere; }
+}
+/* Televisions and very large monitors: scale the whole page for viewing distance */
+@media (min-width: 1800px) { html { font-size: max(100%, .95vw); } }
+/* Phones held sideways: give the height back to the content */
+@media (max-height: 30rem) { .site-header { position: static; } html { scroll-padding-top: 1rem; } }
+
 /* Page transitions: a ring of ripples spreads from where you clicked, uncovering the next page */
 @property --r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
   ::view-transition-old(root) { animation: none; }
   ::view-transition-new(root) { animation: wavefront var(--t-wave) cubic-bezier(.45, .05, .35, 1) both;

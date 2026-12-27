@@ -86,11 +86,13 @@ const title = 'Physics Alumni Society';
   </a>
 </Base>
 <style>
-  .hero { position: relative; display: flex; align-items: flex-end; min-height: min(60rem, calc(100svh - 4.5rem)); }
+  .hero { position: relative; display: flex; align-items: flex-end; min-height: min(60rem, calc(100vh - 4.5rem)); min-height: min(60rem, calc(100svh - 4.5rem)); }
   .hero-text { position: relative; z-index: 2; padding-block: 4rem 9.5rem; pointer-events: none; text-shadow: 0 1px 18px #10201f; }
+  @media (max-width: 24rem) { .hero-text { padding-block: 2.5rem 13rem; } }
   .hero-text a { pointer-events: auto; text-shadow: none; }
   h1 { max-width: 11ch; font-size: clamp(2.8rem, 9vw, 6.5rem); line-height: .98; }
-  .word { display: inline-block; white-space: nowrap; }
+  .word { display: block; width: fit-content; white-space: nowrap; }
+  @media (max-height: 30rem) { h1 { font-size: 2.9rem; } }
   .ch { display: inline-block; }
   .meet { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 2px solid var(--sodium); width: fit-content; }
   .meet p { margin: 0; }
@@ -100,7 +102,7 @@ const title = 'Physics Alumni Society';
   .bio .lede { font-size: clamp(1.4rem, 2.6vw, 2rem); line-height: 1.4; }
   blockquote { margin: 0 0 1rem; }
   blockquote p { font: italic 400 clamp(1.8rem, 4.8vw, 4rem)/1.25 var(--serif); color: var(--maroon); max-width: 30ch; letter-spacing: -.01em; }
-  blockquote :global(.w) { color: color-mix(in srgb, var(--maroon) calc(var(--on) * 100%), #6f7a78); }
+  blockquote :global(.w) { color: var(--maroon); color: color-mix(in srgb, var(--maroon) calc(var(--on) * 100%), #6f7a78); }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 2rem 0 0; }
   .stats div { display: flex; flex-direction: column-reverse; border-top: 1px solid var(--line); padding-top: .6rem; }
   dt { font-size: .95rem; color: var(--slate); }

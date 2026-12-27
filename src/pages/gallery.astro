@@ -35,7 +35,7 @@ const ready = await Promise.all(sets.map(async (set) => ({
 })));
 ---
 <Base title="Gallery" description="Historical photographs of the Department of Physics, Madras Christian College, and the Physics Alumni Meet.">
-  <PageHead title="Gallery" lede="Light, caught on film, from the department's earlier days to the first Alumni Meet." stage="prism" caption="Dispersion: move up and down to tilt the beam and bend white light into its colours." />
+  <PageHead title="Gallery" lede="Light, caught on film, from the department's earlier days to the first Alumni Meet." stage="prism" caption="Dispersion: move across it to tilt the beam and bend white light into its colours." />
   {ready.map((set) => (
     <section>
       <div class="wrap">
@@ -71,9 +71,9 @@ const ready = await Promise.all(sets.map(async (set) => ({
   figure :global(img) { width: 100%; transition: transform var(--t-page) var(--ease-out); }
   figure a:hover :global(img) { transform: scale(1.025); }
   figcaption { font-size: .95rem; color: var(--slate); padding-top: .5rem; }
-  .box { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; padding: 1rem; background: var(--deep); color: var(--on-deep); }
+  .box { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; padding: 1rem; background: var(--deep); color: var(--on-deep); }
   .box[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; }
-  .box img { max-height: 70dvh; max-width: 100%; width: auto; object-fit: contain; }
+  .box img { max-height: 70vh; max-height: 70dvh; max-width: 100%; width: auto; object-fit: contain; }
   .box[open] img { view-transition-name: photo; }
   .box p { margin: 0; text-align: center; }
   .box .actions { justify-content: center; margin: 0; }
@@ -101,7 +101,7 @@ const ready = await Promise.all(sets.map(async (set) => ({
     root.classList.add('local');
     if (!back) thumb(i).style.viewTransitionName = 'photo';
     const run = animate(async () => { thumb(i).style.viewTransitionName = back ? 'photo' : ''; await update(); });
-    if (run && typeof run === 'object' && 'finished' in run) await run.finished.catch(() => {});
+    if (run && typeof run === 'object' && 'finished' in run) { run.ready.catch(() => {}); await run.finished.catch(() => {}); }
     thumb(i).style.viewTransitionName = '';
     root.classList.remove('local');
   }

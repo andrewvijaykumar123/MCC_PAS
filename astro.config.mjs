@@ -7,6 +7,6 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/MCC_PAS',
   build: { format: 'file' },
   // The minifier folds animation-timeline into the animation shorthand, which browsers reject.
-  vite: { build: { cssMinify: false } },
+  vite: { build: { cssMinify: false, target: 'es2019' } },
   integrations: [sitemap()],
 });

@@ -70,6 +70,16 @@ if (!calm) {
   document.querySelectorAll('main h1, main h2, [data-count]').forEach((el) => see.observe(el));
 }
 
+// Older tablets and TVs have no popover API: open the menu with a class instead.
+if (!('popover' in HTMLElement.prototype)) {
+  document.documentElement.classList.add('no-popover');
+  const menu = document.getElementById('menu')!;
+  document.querySelectorAll<HTMLElement>('[popovertarget]').forEach((b) => b.addEventListener('click', () => {
+    if (menu.classList.toggle('open')) menu.querySelector('button')!.focus();
+  }));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') menu.classList.remove('open'); });
+}
+
 /** Countdown to the Meet. The plain date stays in the page either way. */
 document.querySelectorAll<HTMLElement>('[data-countdown]').forEach((el) => {
   const end = Date.parse(el.dataset.countdown!), cells = [...el.querySelectorAll<HTMLElement>('b')];

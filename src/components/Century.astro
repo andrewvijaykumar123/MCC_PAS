@@ -22,22 +22,35 @@ const marks = [
 <style>
   .pin { display: grid; grid-template-columns: 1fr minmax(0, 1.15fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: center; }
   .track:global(.live) { height: 420vh; }
-  .track:global(.live) .pin { position: sticky; top: 4.5rem; height: calc(100svh - 4.5rem); }
+  .track:global(.live) .pin { position: sticky; top: 4.5rem; height: calc(100vh - 4.5rem); height: calc(100svh - 4.5rem); }
   h2 { max-width: 14ch; }
-  .year { margin: 0 0 1rem; font-size: clamp(4.5rem, 13vw, 11rem); line-height: .85; font-weight: 800; font-stretch: 68%; color: var(--sodium); font-variant-numeric: tabular-nums; }
+  .year { margin: 0 0 1rem; font-size: clamp(3.4rem, min(13vw, 22vh), 11rem); line-height: .85; font-weight: 800; font-stretch: 68%; color: var(--sodium); font-variant-numeric: tabular-nums; }
   ol { list-style: none; padding: 0; margin: 0; }
   li { display: grid; grid-template-columns: 4.2rem 1fr; padding: .38rem 0 .38rem .9rem; color: var(--on-deep-soft); border-left: 3px solid #ffffff22; transition: color var(--t-page), border-color var(--t-page), transform var(--t-page) var(--ease-out); }
   li b { font-variant-numeric: tabular-nums; }
   li:global(.on) { color: var(--on-deep); border-color: var(--sodium); transform: translateX(.6rem); }
-  .dial { position: relative; aspect-ratio: 1; width: min(100%, calc(100svh - 7rem)); justify-self: center; display: grid; place-items: center; }
+  .dial { position: relative; aspect-ratio: 1; width: min(100%, 100vh - 7rem); width: min(100%, 100svh - 7rem); min-width: 14rem; justify-self: center; display: grid; place-items: center; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .dial :global(.portrait) { position: relative; width: 25%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 12%; border-radius: 50%; view-transition-name: arthur; }
   @media (max-width: 52rem) {
     .pin { grid-template-columns: 1fr; gap: .75rem; align-content: center; }
-    .dial { order: -1; width: min(100%, 42svh); }
+    .dial { order: -1; width: min(100%, 40vh); width: min(100%, 40svh); min-width: 0; }
     h2 { font-size: 1.45rem; max-width: none; margin-bottom: .3rem; }
     .year { font-size: 3.6rem; margin-bottom: .5rem; }
     li { padding-block: .16rem; font-size: 1rem; }
+  }
+  @media (min-width: 40rem) and (max-width: 52rem) and (min-height: 50rem) {
+    .dial { width: 48vh; width: 48svh; max-width: 100%; }
+    h2 { font-size: 2rem; }
+    .year { font-size: 6rem; }
+    li { font-size: 1.15rem; }
+  }
+  @media (max-width: 52rem) and (max-height: 46rem) {
+    .pin { gap: .4rem; }
+    .dial { width: 30vh; width: 30svh; }
+    h2 { font-size: 1.2rem; }
+    .year { font-size: 2.7rem; margin-bottom: .3rem; }
+    li { padding-block: .06rem; font-size: .92rem; grid-template-columns: 3.4rem 1fr; }
   }
 </style>
 <script>
@@ -48,8 +61,12 @@ const marks = [
   const items = [...track.querySelectorAll('li')];
   const marks = track.dataset.years!.split(',').map(Number);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let shown = reduce.matches ? 100 : 0, frame = 0, S = 0;
-  track.classList.toggle('live', !reduce.matches);
+  // Pin the scene only where it fits: not with reduced motion, and not on a phone held sideways.
+  // Measured on load and on rotation only, so a phone's sliding address bar cannot switch it mid-scroll.
+  const fits = () => innerHeight >= 540 && innerWidth >= 310;
+  let roomy = fits(), lastWidth = innerWidth;
+  const live = () => !reduce.matches && roomy;
+  let shown = live() ? 0 : 100, frame = 0, S = 0, seen = false;
 
   function size() {
     const d = Math.min(devicePixelRatio, 2);
@@ -59,12 +76,13 @@ const marks = [
     draw(performance.now() / 1000);
   }
   function draw(t: number) {
+    if (S < 40) return;
     const m = S / 2, r0 = S * .14, gap = (m - r0 - 8) / 100;
     c.clearRect(0, 0, S, S);
     for (let i = 0; i <= Math.min(100, Math.ceil(shown)); i++) {
       const mark = marks.includes(1927 + i), age = shown - i;
       const born = Math.min(1, Math.max(0, age + 1)), r = r0 + i * gap;
-      const wobble = reduce.matches || shown >= 99.9 ? 0 : Math.max(0, 1 - age / 16) * S * .014;
+      const wobble = !live() || shown >= 99.9 ? 0 : Math.max(0, 1 - age / 16) * S * .014;
       c.beginPath();
       if (wobble > .2) {
         for (let a = 0; a <= 120; a++) {
@@ -93,8 +111,14 @@ const marks = [
     frame = requestAnimationFrame(loop);
   }
   new ResizeObserver(size).observe(canvas);
-  if (!reduce.matches) new IntersectionObserver(([e]) => {
+  function sync() {
     cancelAnimationFrame(frame);
-    if (e.isIntersecting) frame = requestAnimationFrame(loop);
-  }).observe(track);
+    track.classList.toggle('live', live());
+    if (!live()) { shown = 100; year.textContent = '2027'; items.forEach((li) => li.classList.remove('on')); draw(0); }
+    else if (seen) frame = requestAnimationFrame(loop);
+  }
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }).observe(track);
+  reduce.addEventListener('change', sync);
+  addEventListener('resize', () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; roomy = fits(); sync(); } });
+  sync();
 </script>

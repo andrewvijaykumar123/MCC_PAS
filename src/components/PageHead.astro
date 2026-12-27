@@ -13,10 +13,10 @@ const { title, lede, stage, caption } = Astro.props;
 </div>
 <style>
   .head { overflow: clip; }
-  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; min-height: min(38rem, 78svh); padding-block: 2.5rem; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; min-height: min(38rem, 78vh); padding-block: 2.5rem; }
   h1 { margin-bottom: .35em; }
   figure { margin: 0; }
-  canvas { display: block; width: 100%; height: clamp(17rem, 46svh, 26rem); touch-action: pan-y; cursor: grab; }
+  canvas { display: block; width: 100%; height: clamp(15rem, 46vh, 26rem); touch-action: pan-y; cursor: grab; }
   canvas:active { cursor: grabbing; }
   figcaption { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #ffffff2b; font-size: .95rem; line-height: 1.45; color: var(--on-deep-soft); }
   button { flex: none; min-height: 2.5rem; padding: 0 1rem; font: 600 .85rem var(--display); color: var(--on-deep); background: none; border: 1px solid var(--on-deep-soft); border-radius: 99px; cursor: pointer; }

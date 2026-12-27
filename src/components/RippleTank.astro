@@ -13,6 +13,7 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
   .tank { position: absolute; inset: 0; overflow: hidden;
     background: repeating-radial-gradient(circle at 50% 100%, #10201f 0 22px, #1b3a36 34px, #10201f 46px); }
   canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  :global(.dry) canvas, :global(.dry) .dippers { display: none !important; }
   .dippers { position: absolute; inset: auto 0 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.1rem 1rem; padding: 0 var(--gutter); pointer-events: none; }
   .dippers p { margin: 0; font-size: .95rem; color: var(--on-deep); text-shadow: 0 0 10px #10201f, 0 0 4px #10201f; }
   .dippers button { pointer-events: auto; font: 600 .9rem var(--display); color: var(--on-deep); cursor: pointer; border: 0; background: none; }
@@ -23,6 +24,7 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
   .row button:hover::before { transform: scale(1.5); }
   .row button[aria-pressed='false'] { color: var(--on-deep-soft); }
   .row button[aria-pressed='false']::before { background: #3d5551; box-shadow: none; transform: scale(.7); }
+  @media (max-width: 21rem) { .row button { font-size: .66rem !important; } }
   @media (max-width: 40rem) { .row button { font-size: .78rem; } .dippers p { font-size: .85rem; max-width: 15rem; } }
 </style>
 <script>
@@ -80,8 +82,8 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
   }`;
 
   function start(gl: WebGL2RenderingContext) {
-    const float32 = gl.getExtension('EXT_color_buffer_float') && gl.getExtension('OES_texture_float_linear');
-    if (!float32 && !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return;
+    let float32 = !!gl.getExtension('EXT_color_buffer_float') && !!gl.getExtension('OES_texture_float_linear');
+    if (!float32 && !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float targets');
     const program = (frag: string) => {
       const p = gl.createProgram()!;
       for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
@@ -111,7 +113,7 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
     const field = [tex(), tex()], fbo = [gl.createFramebuffer(), gl.createFramebuffer()];
     gl.activeTexture(gl.TEXTURE1); const wall = tex(); gl.activeTexture(gl.TEXTURE0);
 
-    let CELL = 2.6;                       // CSS pixels per simulation cell
+    let CELL = 2.6, coarse = 1;           // CSS pixels per simulation cell; coarser on huge or slow screens
     const OMEGA = 0.15;                   // source frequency, radians per step
     let W = 0, H = 0, now = 0, n = 0, acc = 0, last = 0, frame = 0, slow = 0;
     let paused = false, visible = true;
@@ -129,7 +131,7 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       c.font = `${css.fontWeight} ${parseFloat(css.fontSize) / CELL}px "Archivo Variable"`;
       title.querySelectorAll<HTMLElement>('.word').forEach((word) => {
         const r = word.getBoundingClientRect(), text = word.textContent!, m = c.measureText(text);
-        const a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent;
+        const em = parseFloat(css.fontSize) / CELL, a = m.fontBoundingBoxAscent ?? em * .88, d = m.fontBoundingBoxDescent ?? em * .21;
         c.save();
         c.translate((r.left - box.left) / CELL, ((r.top + r.height / 2 - box.top) / CELL) + (a - d) / 2);
         c.scale(r.width / CELL / m.width, 1);
@@ -153,9 +155,10 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       gl.uniform4f(U.calm, ((k.left + x1) / 2 - box.left) / box.width, (box.bottom - (y0 + y1) / 2) / box.height, (x1 - k.left) * .62 / box.width, (y1 - y0) * .62 / box.height);
     }
     function size() {
-      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 1.5);
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 1.5, Math.sqrt(2.4e6 / Math.max(1, w * h)));
       if (!w || !h) return;
       canvas.width = w * dpr; canvas.height = h * dpr;
+      CELL = Math.max(2.6, Math.sqrt(w * h / 190000)) * coarse;
       W = Math.round(w / CELL); H = Math.round(h / CELL);
       field.forEach((t, i) => {
         gl.bindTexture(gl.TEXTURE_2D, t);
@@ -164,6 +167,10 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[i]);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       });
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        if (float32) { float32 = false; return size(); }
+        return dry();
+      }
       measure();
       if (still.matches) { advance(1100); render(); } else sync();
     }
@@ -204,7 +211,7 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       advance(steps);
       render();
       slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 40 && CELL < 5) { CELL *= 1.35; slow = 0; size(); }
+      if (slow > 40 && coarse < 2) { coarse *= 1.35; slow = 0; size(); }
       frame = requestAnimationFrame(loop);
     }
     function sync() {
@@ -232,5 +239,8 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
     setTimeout(measure, 2800);            // after the headline's opening animation settles
     sync();
   }
-  if (gl) start(gl);
+  // No usable WebGL (some TVs and locked-down laptops): show the still pattern and hide the controls.
+  const dry = () => hero.classList.add('dry');
+  canvas.addEventListener('webglcontextlost', dry);
+  try { gl ? start(gl) : dry(); } catch { dry(); }
 </script>
