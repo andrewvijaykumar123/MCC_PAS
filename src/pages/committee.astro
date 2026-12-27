@@ -6,9 +6,10 @@ const offset = [0, groups[0].members.length];
 ---
 <Base title="Committee" description="Executive Committee of the Physics Alumni Society, Madras Christian College.">
   <PageHead title="Executive Committee" lede="Sixteen people, connected." stage="springs" caption="Coupled oscillators: sixteen masses, one for each member. Move one and all of them feel it. Point at a name to find its mass." />
+  <section>
+    <div class="wrap groups">
   {groups.map((g, gi) => (
-    <section>
-      <div class="wrap">
+      <div>
         <h2>{g.group}</h2>
         <ul>
           {g.members.map((m, i) => (
@@ -20,15 +21,18 @@ const offset = [0, groups[0].members.length];
           ))}
         </ul>
       </div>
-    </section>
   ))}
+    </div>
+  </section>
 </Base>
 <style>
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-  li { display: grid; align-content: end; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+  .groups { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); } h2 { font-size: 1.5rem; margin-bottom: .6rem; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+  li { display: grid; align-content: center; line-height: 1.35; padding: .75rem 1rem; border-radius: 1rem; background: var(--surface); border: 1px solid var(--line); }
   li strong { transition: transform var(--t-page) var(--ease-spring), color var(--t-base); }
   li:hover strong { transform: translateX(.5rem); color: var(--maroon); }
-  li.lead { border-top: 3px solid var(--maroon); }
+  li.lead { border: 2px solid var(--maroon); }
   .role { color: var(--maroon); font-size: .95rem; }
-  strong { font-size: 1.2rem; }
+  strong { font-size: 1.1rem; }
+  @media (max-width: 40rem) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; } li { padding: .6rem .7rem; } strong { font-size: 1rem; } h2 { font-size: 1.35rem; } }
 </style>

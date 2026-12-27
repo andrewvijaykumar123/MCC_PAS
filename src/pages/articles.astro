@@ -16,7 +16,7 @@ const stories = [
     <ul class="wrap">
       {stories.map((s) => (
         <li>
-          <a href={url(s.href)}>
+          <a class="tile" data-morph href={url(s.href)}>
             <Image src={s.img} alt="" widths={[340, 520].filter((w) => w <= s.img.width)} sizes="260px" />
             <span><h2>{s.title}</h2><span class="muted">{s.by}</span></span>
           </a>
@@ -26,10 +26,10 @@ const stories = [
   </section>
 </Base>
 <style>
-  ul { list-style: none; padding: 0; }
-  li a { display: flex; gap: 2rem; align-items: center; padding: 2rem 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); }
-  li :global(img) { width: clamp(150px, 20vw, 260px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .75rem; transition: transform var(--t-page) var(--ease-spring), border-radius var(--t-page) var(--ease-out); }
-  li a:hover :global(img) { transform: scale(1.06); border-radius: 50%; }
-  h2 { font-size: clamp(1.5rem, 4.4vw, 3.2rem); margin-bottom: .3rem; }
-  @media (max-width: 34rem) { li a { flex-direction: column; align-items: flex-start; gap: 1rem; } }
+  ul { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); perspective: 1400px; }
+  li a { display: grid; grid-template-columns: 1fr 1.4fr; gap: 1.5rem; align-items: center; height: 100%; padding: 1rem; border-radius: 1.5rem; background: var(--maroon); color: #fff; text-decoration: none; overflow: hidden; overflow: clip; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 350ms var(--ease-out); }
+  li:nth-child(2) a { background: #1d4741; }
+  li :global(img) { width: 100%; height: auto; aspect-ratio: .85; object-fit: cover; border-radius: 1rem; transition: transform 700ms var(--ease-out); }
+  li a:hover :global(img) { transform: scale(1.05); }
+  h2 { font-size: clamp(1.4rem, 2.6vw, 2.3rem); margin-bottom: .4rem; color: #fff; } .muted { color: #f0e3dc; }
 </style>

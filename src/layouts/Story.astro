@@ -9,7 +9,7 @@ const { title, description, photo, alt, shared } = Astro.props;
 <Base title={title} description={description}>
   <div class="progress" aria-hidden="true"></div>
   <div class="head deep"><div class="wrap">
-    <h1>{title}</h1>
+    <div><h1>{title}</h1><slot name="intro" /></div>
     <Image src={photo} alt={alt} widths={[340, 680, 968].filter((w) => w <= photo.width)} sizes="(max-width: 40rem) 100vw, 24rem" class={shared ? 'lead shared' : 'lead'} />
   </div></div>
   <article class="wrap">
@@ -18,10 +18,11 @@ const { title, description, photo, alt, shared } = Astro.props;
   </article>
 </Base>
 <style>
-  article { max-width: 42rem; padding-block: 4rem; }
-  .head .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem 4rem; align-items: center; padding-block: 3rem; }
+  h1 { font-size: clamp(2.1rem, 5vw, 4rem); }
+  article { max-width: 42rem; padding-block: 2.5rem; }
+  .head .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem 4rem; align-items: center; padding-block: 1.75rem; }
   @media (max-width: 44rem) { .head .wrap { grid-template-columns: 1fr; } }
-  .head :global(.lead) { width: min(100%, 24rem); max-height: 30rem; object-fit: cover; object-position: 50% 0; border-radius: .75rem; }
+  .head :global(.lead) { width: min(100%, 24rem); max-height: 24rem; object-fit: cover; object-position: 50% 0; border-radius: .75rem; }
   .head :global(.shared) { view-transition-name: arthur; }
   .prose { font: 400 1.18rem/1.8 var(--serif); }
   .prose :global(blockquote) { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 3px solid var(--maroon); font-style: italic; }

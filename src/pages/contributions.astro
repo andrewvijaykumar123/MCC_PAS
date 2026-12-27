@@ -12,12 +12,11 @@ import funds from '../data/funds.json';
 import { url, EMAIL, PAY_URL, inr } from '../site';
 ---
 <Base title="Giving" description="Contribute to the Prof. Dr. B.M. Arthur Endowment Fund, and see the donors and scholarships of the Physics Alumni Society, MCC.">
-  <PageHead title="Giving back to the department" lede="What one generation gives, the next one receives." stage="cradle" caption="Newton's cradle: pull a ball, or several, and let go. What goes in at one end comes out at the other.">
-    <div class="actions"><a class="btn" href="#arthur-fund">Contribute to the Arthur Fund</a></div>
-  </PageHead>
+  <PageHead title="Giving back to the department" lede="What one generation gives, the next one receives." stage="cradle" caption="Newton's cradle: pull a ball, or several, and let go. What goes in at one end comes out at the other." />
 
-  <section id="arthur-fund">
-    <div class="wrap">
+  <section>
+    <div class="wrap" data-tabs="Ways of giving">
+      <div data-tab="Arthur Fund" id="arthur-fund">
       <h2>Prof. Dr. B.M. Arthur Endowment Fund</h2>
       <p class="lede">The fund has been started in his honour and will be used to conduct annual lectures. Some alumni have already contributed, and we request all alumni to do so.</p>
       <p class="abroad"><strong>Contributing from abroad?</strong> This requires FCRA compliance. Please do not use the QR code or the online button; first write to <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
@@ -33,11 +32,8 @@ import { url, EMAIL, PAY_URL, inr } from '../site';
           <p>Draw it in favour of "Bursar, Madras Christian College" and send it to the Head of the Department of Physics.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
+      </div>
+      <div data-tab="KMK Fund" id="kmk-fund">
       <h2>Prof. K.M. Karunakaran (KMK) Endowment Fund</h2>
       <div class="profile">
         <Image src={kmk} widths={[180, 293]} sizes="180px" alt="Prof. K.M. Karunakaran" />
@@ -50,11 +46,9 @@ import { url, EMAIL, PAY_URL, inr } from '../site';
       <Donors id="kmk-search" rows={kmkDonors} />
       <h3>State of funds</h3>
       <dl class="funds">{funds.map((f) => <div><dt>{f.year}</dt><dd>{f.amount}</dd></div>)}</dl>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap split top">
+      </div>
+      <div data-tab="Scholarships" id="scholarships">
+      <div class="split top">
       <div>
         <h2>PAS Scholarship</h2>
         <Scholarships />
@@ -66,11 +60,9 @@ import { url, EMAIL, PAY_URL, inr } from '../site';
         </div>
       </div>
       <Donors id="sch-search" rows={schDonors} />
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap narrow">
+      </div>
+      </div>
+      <div data-tab="Other gifts" id="other" class='gifts'>
       <h2>Other contributions</h2>
       <h3>Scholarship for girl students by the 1992-95 batch</h3>
       <p>Students of B.Sc. batch 1992-95, coordinated by Dr. Vigneswara Ilavarasan (Professor, IIT-D), came forward with an initiative to provide financial assistance towards the education of girl students in the Physics Department. This scholarship is provided every year since 2018.</p>
@@ -82,12 +74,14 @@ import { url, EMAIL, PAY_URL, inr } from '../site';
       <p>Overwhelming and spontaneous contributions of many Alumni enabled the procurement of a GPU-enabled Workstation optimized to suit the requirements of the department.</p>
       <h3>Air conditioner for the students' computer lab (about ₹60k)</h3>
       <p>Students of B.Sc. batch 1990-1993 (Coordinator: Mr. Saravanan Kannan) provided a 1.5 ton split air conditioner for the students' computer lab in the Physics Department.</p>
+      </div>
     </div>
   </section>
 </Base>
 <style>
   .abroad { background: var(--surface); border: 2px solid var(--maroon); border-radius: .75rem; padding: 1rem 1.25rem; }
-  .ways { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); margin-top: 2rem; }
+  .gifts { columns: 2 24rem; column-gap: 3rem; } .gifts h2 { column-span: all; } .gifts h3 { break-after: avoid; } .gifts p { break-inside: avoid; }
+  .ways { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); margin-top: 1.25rem; }
   .qr { border: 1px solid var(--line); border-radius: .75rem; background: #fff; padding: .5rem; }
   .profile { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
   .profile :global(img) { width: 180px; height: auto; border-radius: .5rem; }

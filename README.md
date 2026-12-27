@@ -15,6 +15,10 @@ In the repository's **Settings > Pages**, set **Source** to **GitHub Actions**. 
 | Meet date and venue, email, payment link | `src/site.ts` (also `src/pages/meet-2027.astro` and `public/meet-2027.ics`) |
 | Photographs | `src/assets/img/` |
 
+## The app
+
+Visitors can install the site as an app, and its pages work offline. The list of saved files is generated on every build (`astro.config.mjs` and `public/sw.js`); nothing needs updating by hand.
+
 ## Running it locally
 
 ```
