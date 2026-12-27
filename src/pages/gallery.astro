@@ -43,7 +43,7 @@ const ready = await Promise.all(sets.map(async (set) => ({
         <div class="grid">
           {set.photos.map((p) => (
             <figure class="develop">
-              <a href={p.full} data-photo data-caption={p.caption}>
+              <a href={p.full} data-photo data-caption={p.caption} data-size={`${Math.min(p.src.width, 1800)}x${Math.round(Math.min(p.src.width, 1800) * p.src.height / p.src.width)}`}>
                 <Picture src={p.src} formats={['avif', 'webp']} fallbackFormat="jpg" widths={[360, 640, 900].map((w) => Math.min(w, p.src.width))}
                   sizes="(max-width: 40rem) 100vw, 36rem" alt={p.caption} />
               </a>
@@ -72,10 +72,14 @@ const ready = await Promise.all(sets.map(async (set) => ({
   figure a:hover :global(img) { transform: scale(1.025); }
   figcaption { font-size: .95rem; color: var(--slate); padding-top: .5rem; }
   .box { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; padding: 1rem; background: var(--deep); color: var(--on-deep); }
-  .box[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; }
-  .box img { max-height: 70vh; max-height: 70dvh; max-width: 100%; width: auto; object-fit: contain; }
+  .box[open] { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .75rem; overflow-y: auto; }
+  .box img { width: min(100%, var(--w, 100%), 70vh * var(--ar, 1)); width: min(100%, var(--w, 100%), 70dvh * var(--ar, 1)); aspect-ratio: var(--ar, auto); }
   .box[open] img { view-transition-name: photo; }
   .box p { margin: 0; text-align: center; }
+  @media (max-height: 30rem) {
+    .box img { width: min(100%, var(--w, 100%), 48vh * var(--ar, 1)); }
+    .box p { font-size: .9rem; line-height: 1.35; }
+  }
   .box .actions { justify-content: center; margin: 0; }
   .box .btn { background: var(--sodium); border-color: var(--sodium); color: var(--deep); }
 </style>
@@ -87,12 +91,18 @@ const ready = await Promise.all(sets.map(async (set) => ({
   let at = 0;
   const animate = (update: () => unknown) =>
     'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? document.startViewTransition(async () => { await update(); }) : update();
-  async function show(i: number) {
-    at = (i + links.length) % links.length;
-    img.src = links[at].href;
-    img.alt = caption.textContent = links[at].dataset.caption!;
-    await img.decode().catch(() => {});
+      ? document.startViewTransition(() => { update(); }) : update();
+  // Open at once with the thumbnail that is already loaded, then swap in the sharp version when it arrives.
+  // Never wait for a download inside a view transition: the page is frozen until it ends.
+  function show(i: number) {
+    const now = at = (i + links.length) % links.length, link = links[now], small = link.querySelector('img')!;
+    const [w, h] = link.dataset.size!.split('x').map(Number);
+    img.style.setProperty('--w', `${w}px`); img.style.setProperty('--ar', String(w / h));
+    img.src = small.currentSrc || small.src;
+    img.alt = caption.textContent = link.dataset.caption!;
+    const full = new Image();
+    full.onload = () => { if (at === now) img.src = full.src; };
+    full.src = link.href;
   }
   // The thumbnail and the full photograph share a name, so one grows into the other.
   const root = document.documentElement;
@@ -100,7 +110,7 @@ const ready = await Promise.all(sets.map(async (set) => ({
   async function morph(i: number, update: () => unknown, back = false) {
     root.classList.add('local');
     if (!back) thumb(i).style.viewTransitionName = 'photo';
-    const run = animate(async () => { thumb(i).style.viewTransitionName = back ? 'photo' : ''; await update(); });
+    const run = animate(() => { thumb(i).style.viewTransitionName = back ? 'photo' : ''; update(); });
     if (run && typeof run === 'object' && 'finished' in run) { run.ready.catch(() => {}); await run.finished.catch(() => {}); }
     thumb(i).style.viewTransitionName = '';
     root.classList.remove('local');
@@ -108,7 +118,7 @@ const ready = await Promise.all(sets.map(async (set) => ({
   links.forEach((link, i) => link.addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    morph(i, async () => { await show(i); box.showModal(); });
+    morph(i, () => { show(i); box.showModal(); });
   }));
   const close = () => { thumb(at).scrollIntoView({ block: 'nearest' }); morph(at, () => box.close(), true); };
   box.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
