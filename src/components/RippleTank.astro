@@ -1,40 +1,17 @@
----
-const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', '2010s'];
----
 <div class="tank" data-tank><canvas aria-hidden="true"></canvas></div>
-<div class="dippers">
-  <p id="dip-hint">Each decade of alumni is a wave source. Switch one off, or touch the water.</p>
-  <button type="button" class="pause" data-pause hidden>Pause</button>
-  <div class="row" role="group" aria-labelledby="dip-hint">
-    {decades.map((d) => <button type="button" aria-pressed="true" data-source><span>{d}</span></button>)}
-  </div>
-</div>
+<button type="button" class="pause" data-pause hidden>Pause</button>
 <style>
-  .tank { position: absolute; inset: 0; overflow: hidden;
-    background: repeating-radial-gradient(circle at 50% 100%, #10201f 0 22px, #1b3a36 34px, #10201f 46px); }
+  .tank { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 80% 45%, #1b403b, #10201f 60%); }
   canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
-  :global(.dry) canvas, :global(.dry) .dippers { display: none !important; }
-  .dippers { position: absolute; inset: auto 0 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.1rem 1rem; padding: 0 var(--gutter); pointer-events: none; }
-  .dippers p { margin: 0; font-size: .95rem; color: var(--on-deep); text-shadow: 0 0 10px #10201f, 0 0 4px #10201f; }
-  .dippers button { pointer-events: auto; font: 600 .9rem var(--display); color: var(--on-deep); cursor: pointer; border: 0; background: none; }
-  .pause { min-height: 2.5rem; padding: 0 1rem; border-radius: 99px; background: #10201fd9 !important; border: 1px solid var(--on-deep-soft) !important; }
-  .row { flex: none; width: calc(100% + 2 * var(--gutter)); display: grid; grid-template-columns: repeat(8, 1fr); margin-inline: calc(var(--gutter) * -1); background: #0b1716; }
-  .row button { min-height: 3.4rem; padding: 0; position: relative; font-variant-numeric: tabular-nums; transition: color var(--t-base); }
-  .row button::before { content: ''; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--sodium); box-shadow: 0 0 0 5px #f0b32338; transition: transform var(--t-base) var(--ease-spring), background var(--t-base); }
-  .row button:hover::before { transform: scale(1.5); }
-  .row button[aria-pressed='false'] { color: var(--on-deep-soft); }
-  .row button[aria-pressed='false']::before { background: #3d5551; box-shadow: none; transform: scale(.7); }
-  @media (max-width: 21rem) { .row button { font-size: .66rem !important; } }
-  @media (max-width: 40rem) { .row button { font-size: .78rem; } .dippers p { font-size: .85rem; max-width: 15rem; } }
+  .pause { position: absolute; z-index: 3; right: var(--gutter); bottom: 1.25rem; min-height: 2.25rem; padding: 0 .9rem; border-radius: 99px; background: none; border: 1px solid #a9b8b566; color: var(--on-deep-soft); font: 600 .82rem var(--display); cursor: pointer; }
+  :global(.dry) canvas, :global(.dry) .pause { display: none !important; }
 </style>
 <script>
-  // A real 2D wave-equation solver. The headline is a solid obstacle, so waves reflect off and bend around its letters.
+  // A real 2D wave-equation solver, kept slow and soft: one source beside the headline, echoing the rings of the logo, still water behind the text.
   const host = document.querySelector<HTMLElement>('[data-tank]')!;
   const hero = host.parentElement!;
   const canvas = host.querySelector('canvas')!;
   const pause = hero.querySelector<HTMLButtonElement>('[data-pause]')!;
-  const dippers = [...hero.querySelectorAll<HTMLButtonElement>('[data-source]')];
-  const title = hero.querySelector<HTMLElement>('h1')!;
   const copy = hero.querySelector<HTMLElement>('.hero-text')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
@@ -43,7 +20,7 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
   in vec2 p; out vec2 uv; void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
   const STEP = `#version 300 es
   precision highp float;
-  uniform sampler2D s, wall; uniform vec3 src[8]; uniform vec4 poke; uniform vec2 size;
+  uniform sampler2D s; uniform vec3 src; uniform float grain; uniform vec4 poke; uniform vec2 size;
   in vec2 uv; out vec4 o;
   float at(ivec2 c){ return texelFetch(s, clamp(c, ivec2(0), ivec2(size) - 1), 0).r; }
   void main(){
@@ -53,31 +30,22 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
     vec2 e = min(q, size - q);
     float damp = .0012 + .09 * pow(1. - smoothstep(0., 22., min(e.x, e.y)), 2.);
     float h = m.r + (m.r - m.g) * (1. - damp) + .25 * lap;
-    for (int i = 0; i < 8; i++){ vec2 d = q - src[i].xy; h += src[i].z * exp(-dot(d, d) * .22); }
+    { vec2 d = q - src.xy; h += src.z * exp(-dot(d, d) * .06 * grain); }
     vec2 d = q - poke.xy; h += poke.w * exp(-dot(d, d) / (poke.z * poke.z));
-    h *= 1. - texture(wall, uv).r;
     o = vec4(clamp(h, -4., 4.), m.r, 0., 1.);
   }`;
   const SHOW = `#version 300 es
   precision highp float;
-  uniform sampler2D s; uniform vec2 size; uniform vec4 calm;
+  uniform sampler2D s; uniform vec4 calm;
   in vec2 uv; out vec4 o;
   void main(){
-    vec2 px = 1. / size;
     float h = texture(s, uv).r;
-    float r = texture(s, uv + vec2(px.x, 0.)).r, l = texture(s, uv - vec2(px.x, 0.)).r;
-    float t = texture(s, uv + vec2(0., px.y)).r, b = texture(s, uv - vec2(0., px.y)).r;
-    vec3 n = normalize(vec3((l - r) * 2.6, (b - t) * 2.6, 1.));
-    float focus = max(0., -(r + l + t + b - 4. * h));       // crests act as lenses and gather light
-    float spec = pow(max(dot(n, normalize(vec3(-.35, .55, .75))), 0.), 26.);
     vec2 c = (uv - calm.xy) / calm.zw;
-    float quiet = 1. - .74 * smoothstep(1.25, .55, length(c));
-    vec3 deep = vec3(.045, .1, .096), water = vec3(.13, .36, .33), sodium = vec3(.96, .72, .17);
-    float up = smoothstep(-.7, 1.1, h);
-    vec3 col = deep + water * (.04 + 1.05 * up * up) * quiet;
-    col += vec3(.35, .72, .66) * pow(focus * 3.2, 1.6) * .4 * quiet;
-    col = mix(col, sodium, clamp(pow(focus * 5.6, 3.), 0., 1.) * .9 * quiet);
-    col += vec3(.75, .9, .85) * spec * .1 * quiet;
+    float quiet = smoothstep(.55, 1.7, length(c));          // 0 behind the words, 1 in open water
+    float glow = smoothstep(1.15, .1, distance(uv, vec2(.8, .55)));
+    float swell = h * 11., light = swell / sqrt(1. + swell * swell);   // even brightness from the centre to the far rings
+    vec3 col = mix(vec3(.05, .105, .1), vec3(.085, .2, .185), glow);
+    col += vec3(.05, .125, .115) * light * quiet;
     o = vec4(col, 1.);
   }`;
 
@@ -100,8 +68,8 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const U = { src: step.u('src'), poke: step.u('poke'), size: step.u('size'), calm: show.u('calm'), size2: show.u('size') };
-    gl.useProgram(step.p); gl.uniform1i(step.u('s'), 0); gl.uniform1i(step.u('wall'), 1);
+    const U = { src: step.u('src'), grain: step.u('grain'), poke: step.u('poke'), size: step.u('size'), calm: show.u('calm') };
+    gl.useProgram(step.p); gl.uniform1i(step.u('s'), 0);
     gl.useProgram(show.p); gl.uniform1i(show.u('s'), 0);
 
     const tex = () => {
@@ -111,54 +79,30 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       return t;
     };
     const field = [tex(), tex()], fbo = [gl.createFramebuffer(), gl.createFramebuffer()];
-    gl.activeTexture(gl.TEXTURE1); const wall = tex(); gl.activeTexture(gl.TEXTURE0);
 
     let CELL = 2.6, coarse = 1;           // CSS pixels per simulation cell; coarser on huge or slow screens
-    const OMEGA = 0.15;                   // source frequency, radians per step
+    let k = 1;                            // how coarse the grid is; rings keep the same size and speed on screen
     let W = 0, H = 0, now = 0, n = 0, acc = 0, last = 0, frame = 0, slow = 0;
     let paused = false, visible = true;
-    const src = new Float32Array(24), amp = new Float32Array(8);
+    const src = [0, 0, 0]; let amp = 0;
     const pokes: [number, number, number, number][] = [];
 
     function measure() {
       const box = canvas.getBoundingClientRect();
-      const mask = document.createElement('canvas');
-      mask.width = W; mask.height = H;
-      const c = mask.getContext('2d')!;
-      c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#fff';
-      const css = getComputedStyle(title);
-      c.font = `${css.fontWeight} ${parseFloat(css.fontSize) / CELL}px "Archivo Variable"`;
-      title.querySelectorAll<HTMLElement>('.word').forEach((word) => {
-        const r = word.getBoundingClientRect(), text = word.textContent!, m = c.measureText(text);
-        const em = parseFloat(css.fontSize) / CELL, a = m.fontBoundingBoxAscent ?? em * .88, d = m.fontBoundingBoxDescent ?? em * .21;
-        c.save();
-        c.translate((r.left - box.left) / CELL, ((r.top + r.height / 2 - box.top) / CELL) + (a - d) / 2);
-        c.scale(r.width / CELL / m.width, 1);
-        c.fillText(text, 0, 0);
-        c.restore();
-      });
-      gl.activeTexture(gl.TEXTURE1);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE0);
-      dippers.forEach((b, i) => {
-        const r = b.getBoundingClientRect();
-        src[i * 3] = (r.left + r.width / 2 - box.left) / CELL;
-        src[i * 3 + 1] = (box.bottom - r.top) / CELL;
-      });
-      // Quiet the light behind the paragraph and Meet details, below the headline.
-      const t = title.getBoundingClientRect(), k = copy.getBoundingClientRect();
-      const x1 = Math.min(k.left + 620, box.right), y0 = t.bottom, y1 = k.bottom;
+      const tall = W < H;                 // phones: sources sit above the words instead of beside them
+      src[0] = W * (tall ? .8 : .8); src[1] = H * (tall ? .93 : .58);
+      const t = copy.getBoundingClientRect(), css = getComputedStyle(copy);
+      const x0 = t.left, x1 = Math.min(t.left + 640, box.right), y0 = t.top + parseFloat(css.paddingTop), y1 = t.bottom - parseFloat(css.paddingBottom);
       gl.useProgram(show.p);
-      gl.uniform4f(U.calm, ((k.left + x1) / 2 - box.left) / box.width, (box.bottom - (y0 + y1) / 2) / box.height, (x1 - k.left) * .62 / box.width, (y1 - y0) * .62 / box.height);
+      gl.uniform4f(U.calm, ((x0 + x1) / 2 - box.left) / box.width, (box.bottom - (y0 + y1) / 2) / box.height, (x1 - x0) * .6 / box.width, (y1 - y0) * .6 / box.height);
     }
     function size() {
       const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 1.5, Math.sqrt(2.4e6 / Math.max(1, w * h)));
       if (!w || !h) return;
       canvas.width = w * dpr; canvas.height = h * dpr;
       CELL = Math.max(2.6, Math.sqrt(w * h / 190000)) * coarse;
+      k = CELL / (2.6 * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16);
+      n = 0; amp = 0;
       W = Math.round(w / CELL); H = Math.round(h / CELL);
       field.forEach((t, i) => {
         gl.bindTexture(gl.TEXTURE_2D, t);
@@ -178,14 +122,12 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       gl.useProgram(step.p);
       gl.viewport(0, 0, W, H);
       gl.uniform2f(U.size, W, H);
-      for (let k = 0; k < steps; k++) {
+      gl.uniform1f(U.grain, k * k);
+      for (let j = 0; j < steps; j++) {
         n++;
-        for (let i = 0; i < 8; i++) {
-          const on = dippers[i].getAttribute('aria-pressed') === 'true' && n > 40 + i * 34;
-          amp[i] += ((on ? 1 : 0) - amp[i]) * .012;
-          src[i * 3 + 2] = amp[i] * .2 * Math.sin(n * OMEGA);
-        }
-        gl.uniform3fv(U.src, src);
+        if (n > 20) amp += (1 - amp) * .006;
+        src[2] = amp * .012 * Math.sin(n * .105 * k);
+        gl.uniform3f(U.src, src[0], src[1], src[2]);
         const p = pokes.shift();
         gl.uniform4f(U.poke, ...(p ?? [0, 0, 1, 0]) as [number, number, number, number]);
         gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[1 - now]);
@@ -198,20 +140,19 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       gl.useProgram(show.p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(U.size2, W, H);
       gl.bindTexture(gl.TEXTURE_2D, field[now]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function loop(t: number) {
       const dt = last ? Math.min((t - last) / 1000, .05) : 1 / 60;
       last = t;
-      acc += dt * 240;                    // same wave speed on 60 Hz and 120 Hz screens
+      acc += dt * 110 / k;                    // slow, and the same speed on 60 Hz and 120 Hz screens
       const steps = Math.min(Math.floor(acc), 10);
       acc -= Math.floor(acc) ;
       advance(steps);
       render();
       slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 40 && coarse < 2) { coarse *= 1.35; slow = 0; size(); }
+      if (slow > 40 && coarse < 2) { coarse *= 1.4; slow = 0; size(); }
       frame = requestAnimationFrame(loop);
     }
     function sync() {
@@ -224,19 +165,14 @@ const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', 
       const b = canvas.getBoundingClientRect();
       if (pokes.length < 8) pokes.push([(e.clientX - b.left) / CELL, (b.bottom - e.clientY) / CELL, r, a]);
     };
-    hero.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('a,button')) drop(e, 5, 2.6); });
-    hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') drop(e, 3.4, .13 * Math.min(3, Math.hypot(e.movementX, e.movementY) / 6)); });
-    dippers.forEach((b) => b.addEventListener('click', () => {
-      b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
-      if (still.matches) { advance(1100); render(); }
-    }));
+    hero.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('a,button')) drop(e, 8, .9); });
+    hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') drop(e, 7, .025 * Math.min(3, Math.hypot(e.movementX, e.movementY) / 6)); });
     pause.addEventListener('click', () => { paused = !paused; pause.textContent = paused ? 'Play' : 'Pause'; sync(); });
     new ResizeObserver(size).observe(canvas);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(host);
     document.addEventListener('visibilitychange', sync);
     still.addEventListener('change', () => { size(); sync(); });
     document.fonts.ready.then(measure);
-    setTimeout(measure, 2800);            // after the headline's opening animation settles
     sync();
   }
   // No usable WebGL (some TVs and locked-down laptops): show the still pattern and hide the controls.

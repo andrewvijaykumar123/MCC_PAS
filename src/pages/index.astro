@@ -73,9 +73,9 @@ const top = Math.max(...scholarships.map((s) => s.total));
 </Base>
 <style>
   .hero { position: relative; display: flex; align-items: flex-end; min-height: min(60rem, calc(100vh - 4.5rem - var(--dock))); min-height: min(60rem, calc(100svh - 4.5rem - var(--dock))); }
-  .hero-text { position: relative; z-index: 2; padding-block: 3rem 9.5rem; pointer-events: none; text-shadow: 0 1px 18px #10201f; }
-  @media (max-width: 24rem) { .hero-text { padding-block: 2.25rem 13rem; } }
-  .hero-text a { pointer-events: auto; text-shadow: none; }
+  .hero-text { position: relative; z-index: 2; padding-block: 3rem clamp(3.5rem, 9vh, 6rem); pointer-events: none; }
+  @media (max-width: 40rem) { .hero-text { padding-bottom: 5rem; } }
+  .hero-text a { pointer-events: auto; }
   h1 { max-width: 11ch; font-size: clamp(2.8rem, min(9vw, 14vh), 6.5rem); line-height: .98; }
   .word { display: block; width: fit-content; white-space: nowrap; }
   @media (max-height: 30rem) { h1 { font-size: 2.9rem; } }
@@ -90,35 +90,34 @@ const top = Math.max(...scholarships.map((s) => s.total));
     grid-template-areas: 'a a a l l g' 'a a a s s g' 'q q q q p p'; min-height: calc(100vh - 7rem - var(--dock)); min-height: min(56rem, calc(100svh - 7rem - var(--dock))); }
   .tile { position: relative; display: flex; flex-direction: column; padding: clamp(1rem, 1.7vw, 1.6rem); border: 0; border-radius: 1.5rem; overflow: hidden; overflow: clip; text-decoration: none; text-align: left; font: inherit;
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 350ms var(--ease-out); }
-  .tile::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(24rem circle at var(--gx, 50%) var(--gy, 50%), #ffffff2e, #fff0 65%); opacity: 0; transition: opacity 300ms; }
+  .tile::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(24rem circle at var(--gx, 50%) var(--gy, 50%), #ffffff17, #fff0 65%); opacity: 0; transition: opacity 300ms; }
   @media (hover: hover) { .tile:hover::after { opacity: 1; } }
   .tile h2 { font-size: clamp(1.25rem, 1.7vw, 1.6rem); margin: 0 0 .4rem; }
   .tile p { margin: 0; max-width: none; font-size: 1.05rem; line-height: 1.45; }
-  .arthur { grid-area: a; background: radial-gradient(circle at 25% 45%, #1f4741, #132b28 70%); }
-  .lecture { grid-area: l; background: var(--sodium); color: var(--deep); }
-  .lecture h2 { color: var(--deep); }
+  .arthur { grid-area: a; background: #142b28; }
+  .lecture { grid-area: l; background: #142b28; }
   .foot { display: flex; align-items: center; gap: 1rem; margin-top: auto; padding-top: .8rem; }
-  .deep .lecture a:not(.btn) { color: var(--deep); font-weight: 600; }
-  .deep .lecture .round:not(.btn) { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--deep); color: var(--sodium); transition: transform var(--t-page) var(--ease-spring); }
+  .deep .lecture a:not(.btn) { font-weight: 600; }
+  .deep .lecture .round:not(.btn) { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--sodium); color: var(--deep); transition: transform var(--t-page) var(--ease-spring); }
   .round:hover { transform: scale(1.14); }
-  .photos { grid-area: g; container-type: size; background: #d9dfdc; min-height: 11rem; }
+  .photos { grid-area: g; container-type: size; background: #142b28; min-height: 11rem; }
   .deep .photos h2 { position: relative; z-index: 1; margin: auto 0 0; width: fit-content; padding: .3rem .9rem; border-radius: 99px; background: var(--deep); color: #fff; font-size: 1.1rem; }
   @container (max-height: 21rem) { .photos :global(.s1) { transform: translateY(40%) rotate(5deg); } .photos :global(.s2) { display: none; } }
   .photos :global(.shot) { position: absolute; left: 12%; top: 14%; width: 76%; height: auto; border: .4rem solid #fff; border-radius: .3rem; box-shadow: 0 .6rem 1.4rem #0005; transition: transform 650ms var(--ease-spring); }
   .photos :global(.s0) { transform: translateY(2%) rotate(-7deg); } .photos :global(.s1) { transform: translateY(78%) rotate(5deg); } .photos :global(.s2) { transform: translateY(172%) rotate(-4deg); }
   .photos:hover :global(.s0) { transform: translate(-6%, -6%) rotate(-12deg) scale(1.05); } .photos:hover :global(.s1) { transform: translate(8%, 80%) rotate(9deg) scale(1.05); } .photos:hover :global(.s2) { transform: translate(-3%, 184%) rotate(-7deg) scale(1.05); }
-  .funds { grid-area: s; background: var(--tank); color: var(--ink); }
-  .funds h2 { color: var(--maroon); } .big { font-size: 1.7em; font-stretch: 75%; }
-  .deep .funds a:not(.btn) { color: var(--maroon); font-weight: 600; }
+  .funds { grid-area: s; background: #142b28; }
+  .big { font-size: 1.7em; font-stretch: 75%; }
+  .funds a { font-weight: 600; }
   .bars { flex: 1; min-height: 4.5rem; display: flex; align-items: flex-end; gap: .35rem; list-style: none; margin: .3rem 0 0; padding: 0; }
-  .bars li { flex: 1; height: calc(var(--v) * 100%); border-radius: .3rem .3rem 0 0; background: var(--maroon); transform-origin: bottom; }
-  .bars li:last-child { background: #b8741a; }
-  .funds .ends { display: flex; justify-content: space-between; font-size: .85rem; color: var(--slate); margin-bottom: .4rem; }
+  .bars li { flex: 1; height: calc(var(--v) * 100%); border-radius: .3rem .3rem 0 0; background: #4f857c; transform-origin: bottom; }
+  .bars li:last-child { background: var(--sodium); }
+  .funds .ends { display: flex; justify-content: space-between; font-size: .85rem; color: var(--on-deep-soft); margin-bottom: .4rem; }
   .quote { grid-area: q; justify-content: center; background: var(--maroon); }
   .deep .quote:not(.btn) { color: #fff; }
   .quote blockquote { margin: 0 0 .5rem; font: italic 400 clamp(1.3rem, 2.5vw, 2.2rem)/1.25 var(--serif); }
   .quote p { color: #f3d9cd; }
-  .app { grid-area: p; cursor: pointer; align-items: flex-start; justify-content: center; background: #24524b; color: #fff; }
+  .app { grid-area: p; cursor: pointer; align-items: flex-start; justify-content: center; background: #142b28; color: #fff; }
   .app strong { font-size: 1.35rem; margin-top: .3rem; } .app :global(svg) { color: var(--sodium); transition: transform var(--t-page) var(--ease-spring); }
   .app:hover :global(svg) { transform: translateY(.35rem); }
   :global(.installed) .quote { grid-column: 1 / -1; }
@@ -139,7 +138,7 @@ const top = Math.max(...scholarships.map((s) => s.total));
     @keyframes compress { 40% { font-stretch: 78%; } 70% { font-stretch: 125%; } }
     @supports (animation-timeline: view()) {
       .hero-text { animation: sink linear both; animation-timeline: scroll(root); animation-range: 0 90vh; }
-      @keyframes sink { to { transform: translateY(14vh) scale(.86); opacity: .15; } }
+      @keyframes sink { to { transform: translateY(10vh); opacity: 0; } }
       .bento { view-timeline: --board block; }
       .tile { animation: rise linear backwards; animation-timeline: --board; animation-range: entry 0% entry 55%; }
       .lecture { animation-range: entry 6% entry 65%; } .photos { animation-range: entry 12% entry 75%; } .funds { animation-range: entry 14% entry 75%; } .quote, .app { animation-range: entry 25% entry 90%; }
