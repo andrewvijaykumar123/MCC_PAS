@@ -6,5 +6,7 @@ export default defineConfig({
   site: process.env.SITE_URL || 'https://andrewvijaykumar123.github.io',
   base: process.env.BASE_PATH ?? '/MCC_PAS',
   build: { format: 'file' },
+  // The minifier folds animation-timeline into the animation shorthand, which browsers reject.
+  vite: { build: { cssMinify: false } },
   integrations: [sitemap()],
 });

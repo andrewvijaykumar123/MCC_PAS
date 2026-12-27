@@ -1,16 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import groups from '../data/committee.json';
+const offset = [0, groups[0].members.length];
 ---
 <Base title="Committee" description="Executive Committee of the Physics Alumni Society, Madras Christian College.">
-  <div class="wrap page-head"><h1>Executive Committee</h1></div>
-  {groups.map((g) => (
+  <PageHead title="Executive Committee" lede="Sixteen people, connected." stage="springs" caption="Coupled oscillators: sixteen masses, one for each member. Move one and all of them feel it. Point at a name to find its mass." />
+  {groups.map((g, gi) => (
     <section>
       <div class="wrap">
         <h2>{g.group}</h2>
         <ul>
-          {g.members.map((m) => (
-            <li class:list={{ lead: m.role }}>
+          {g.members.map((m, i) => (
+            <li data-pick={offset[gi] + i} class:list={{ lead: m.role }}>
               {m.role && <span class="role">{m.role}</span>}
               <strong>{m.name}</strong>
               <span class="muted">Batch {m.batch}</span>
@@ -24,6 +26,8 @@ import groups from '../data/committee.json';
 <style>
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
   li { display: grid; align-content: end; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+  li strong { transition: transform var(--t-page) var(--ease-spring), color var(--t-base); }
+  li:hover strong { transform: translateX(.5rem); color: var(--maroon); }
   li.lead { border-top: 3px solid var(--maroon); }
   .role { color: var(--maroon); font-size: .95rem; }
   strong { font-size: 1.2rem; }

@@ -11,13 +11,13 @@ const current = (p: string) =>
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href={url()}>
-      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#612d13" stroke-width="1.8">
-        <circle cx="18" cy="18" r="3" fill="#612d13" /><circle cx="18" cy="18" r="9" /><circle cx="18" cy="18" r="16" opacity=".45" />
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#f0b323" stroke-width="1.8">
+        <circle cx="18" cy="18" r="3" fill="#f0b323" /><circle cx="18" cy="18" r="9" /><circle cx="18" cy="18" r="16" opacity=".45" />
       </svg>
       <span>Physics Alumni Society<small>Madras Christian College</small></span>
     </a>
     <nav class="nav-desktop" aria-label="Main">
-      <ul class="nav-list">{items.map(([p, label]) => <li><a href={url(p)} aria-current={current(p)}>{label}</a></li>)}</ul>
+      <ul class="nav-list">{items.map(([p, label]) => <li><a href={url(p)} aria-current={current(p)}>{label}{current(p) && <span class="here" />}</a></li>)}</ul>
     </nav>
     <button class="btn ghost menu-btn" popovertarget="menu">Menu</button>
   </div>

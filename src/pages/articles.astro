@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import bma from '../assets/img/bma_portrait.jpg';
 import vas from '../assets/img/brig_vas.png';
 import { url } from '../site';
@@ -10,13 +11,13 @@ const stories = [
 ];
 ---
 <Base title="Stories" description="Memoirs and articles by members of the Physics Alumni Society, MCC.">
-  <div class="wrap page-head"><h1>Stories</h1></div>
+  <PageHead title="Stories" lede="Alumni and teachers, in their own words." stage="sound" caption="Sound: each dot only sways in place, yet the wave travels. Move across it to become the source." />
   <section>
     <ul class="wrap">
       {stories.map((s) => (
         <li>
           <a href={url(s.href)}>
-            <Image src={s.img} alt="" widths={[300]} sizes="150px" />
+            <Image src={s.img} alt="" widths={[340, 520].filter((w) => w <= s.img.width)} sizes="260px" />
             <span><h2>{s.title}</h2><span class="muted">{s.by}</span></span>
           </a>
         </li>
@@ -27,8 +28,8 @@ const stories = [
 <style>
   ul { list-style: none; padding: 0; }
   li a { display: flex; gap: 2rem; align-items: center; padding: 2rem 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); }
-  li :global(img) { width: 150px; height: 150px; object-fit: cover; border-radius: .75rem; transition: transform var(--t-base) var(--ease-out); }
-  li a:hover :global(img) { transform: scale(1.04); }
-  h2 { font-size: clamp(1.3rem, 3vw, 2rem); margin-bottom: .3rem; }
+  li :global(img) { width: clamp(150px, 20vw, 260px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .75rem; transition: transform var(--t-page) var(--ease-spring), border-radius var(--t-page) var(--ease-out); }
+  li a:hover :global(img) { transform: scale(1.06); border-radius: 50%; }
+  h2 { font-size: clamp(1.5rem, 4.4vw, 3.2rem); margin-bottom: .3rem; }
   @media (max-width: 34rem) { li a { flex-direction: column; align-items: flex-start; gap: 1rem; } }
 </style>

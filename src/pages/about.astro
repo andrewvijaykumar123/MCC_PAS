@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 const milestones = [
   ['December 18, 2010', 'First Physics Alumni Meet; PAS founded'],
   ['August 2012', 'First KMK Endowment Lecture'],
@@ -8,7 +9,7 @@ const milestones = [
 ];
 ---
 <Base title="About" description="A short history of the Physics Alumni Society, Madras Christian College, Chennai.">
-  <div class="wrap page-head"><h1>A short history of the Physics Alumni Society</h1></div>
+  <PageHead title="A short history of the Physics Alumni Society" stage="spread" caption="Propagation: an idea starting at one point and reaching everyone. Tap anywhere to start a new one." />
   <section>
     <div class="wrap narrow prose">
       <p>The unfolding of events that led to the beginning of the alumni association of kindred spirits is set forth here. Before the 'sands of time' obscure the actual elements and events, the most important details are recorded.</p>
@@ -28,7 +29,14 @@ const milestones = [
 <style>
   .prose { font: 400 1.18rem/1.8 var(--serif); }
   ol { list-style: none; margin: 0; padding: 0; }
-  li { position: relative; display: grid; padding: 0 0 2rem 2rem; border-left: 2px solid var(--line); }
-  li::before { content: ''; position: absolute; left: -9px; top: .35rem; width: 12px; height: 12px; border-radius: 50%; background: var(--tank); border: 2px solid var(--maroon); }
+  @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+    ol { view-timeline: --story block; }
+    ol::before { animation: draw linear both; animation-timeline: --story; animation-range: entry 40% cover 60%; }
+    @keyframes draw { from { transform: scaleY(0); } }
+  } }
+  ol { position: relative; }
+  ol::before { content: ''; position: absolute; left: 0; top: 0; bottom: 2rem; width: 3px; background: var(--maroon); transform-origin: top; }
+  li { position: relative; display: grid; padding: 0 0 2rem 2rem; border-left: 3px solid var(--line); }
+  li::before { content: ''; position: absolute; z-index: 1; left: -9px; top: .35rem; width: 12px; height: 12px; border-radius: 50%; background: var(--tank); border: 2px solid var(--maroon); }
   li strong { color: var(--maroon); }
 </style>

@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import LectureList from '../components/LectureList.astro';
 import meets from '../data/meets.json';
 import { url, MEET } from '../site';
 ---
 <Base title="Events" description="Prof. K.M. Karunakaran Endowment Lectures and Physics Alumni Meets at Madras Christian College.">
-  <div class="wrap page-head"><h1>Events</h1></div>
+  <PageHead title="Events" lede="Thirteen endowment lectures, eight alumni meets, and the ninth on its way." stage="pendulums" caption="Pendulum wave: thirteen pendulums, one for each lecture. Point at a lecture below to find its pendulum." />
   <section>
     <div class="wrap">
       <h2>Next: {MEET.title}</h2>
@@ -28,7 +29,7 @@ import { url, MEET } from '../site';
   <section>
     <div class="wrap narrow">
       <h2>Physics Alumni Meets</h2>
-      <ul class="facts">{meets.map((m) => <li><strong>{m.n}</strong><span>{m.date}</span></li>)}</ul>
+      <ul class="facts rows">{meets.map((m) => <li><strong>{m.n}</strong><span>{m.date}</span></li>)}</ul>
     </div>
   </section>
 </Base>

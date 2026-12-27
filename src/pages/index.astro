@@ -20,17 +20,17 @@ const title = 'Physics Alumni Society';
       </h1>
       <p class="lede">Madras Christian College, Chennai. Eight decades of physicists, still making waves together.</p>
       <div class="meet">
-        <p><strong>{MEET.title}</strong><br />{MEET.date}, Martin Hall Auditorium</p>
+        <p><strong>{MEET.title}</strong><br />{MEET.date}, Martin Hall Auditorium<span data-countdown={MEET.start} hidden><br /><b></b> days to go</span></p>
         <a class="btn" href={url('meet-2027')}>See details</a>
       </div>
     </div>
   </div>
 
   <section class="deep tribute" aria-labelledby="arthur">
-    <div class="wrap split top">
-      <div class="copy">
-        <h2 id="arthur">Celebrating 100 years of Prof. Dr. B.M. Arthur</h2>
-        <p class="lede">The key event of this year's Meet is the celebration of the 100th birthday of our beloved Prof. Dr. B.M. Arthur, in his presence.</p>
+    <Century />
+    <div class="wrap bio">
+      <p class="lede">The key event of this year's Meet is the celebration of the 100th birthday of our beloved Prof. Dr. B.M. Arthur, in his presence.</p>
+      <div>
         <p>Bhagyam Mangalaraj Arthur was born on January 28, 1927, in Tranquebar. He entered Madras Christian College in June 1942 and taught Physics on this campus from 1950.</p>
         <p>He could teach any subject with flair. MCC's electronics specialisation was his signature effort, and after his retirement he designed and ran a PG Diploma course on Digital Electronics &amp; Computers for many years. He also served as Assistant Warden and then Warden of Selaiyur Hall for over two decades.</p>
         <p>His students have always enjoyed the warmth of meeting him, and many of our distinguished Physics alumni remember him with great fondness.</p>
@@ -39,14 +39,13 @@ const title = 'Physics Alumni Society';
           <a class="btn ghost" href={url('BMA')}>Read his memoir</a>
         </div>
       </div>
-      <Century />
     </div>
   </section>
 
-  <section>
-    <div class="wrap narrow">
+  <section class="quote">
+    <div class="wrap">
       <blockquote>
-        <p>“When I entered the Tambaram campus, it was only four years old. The College looked fresh, bright and glittering and the roof was bright red.”</p>
+        <p data-words>“When I entered the Tambaram campus, it was only four years old. The College looked fresh, bright and glittering and the roof was bright red.”</p>
       </blockquote>
       <p class="muted">Prof. Dr. B.M. Arthur, <a href={url('BMA')}>My Early Days at Tambaram</a></p>
     </div>
@@ -69,9 +68,9 @@ const title = 'Physics Alumni Society';
         <h2>Scholarships, year by year</h2>
         <dl class="stats">
           <div><dt>Given since 2017-18</dt><dd>{STATS.lakh}</dd></div>
-          <div><dt>Students benefited</dt><dd>{STATS.students}</dd></div>
-          <div><dt>Endowment fund donors</dt><dd>{STATS.donors}</dd></div>
-          <div><dt>Alumni meets since 2010</dt><dd>{STATS.meets}</dd></div>
+          <div><dt>Students benefited</dt><dd data-count>{STATS.students}</dd></div>
+          <div><dt>Endowment fund donors</dt><dd data-count>{STATS.donors}</dd></div>
+          <div><dt>Alumni meets since 2010</dt><dd data-count>{STATS.meets}</dd></div>
         </dl>
         <div class="actions">
           <a class="btn" href={url('contributions')}>Ways to give</a>
@@ -81,14 +80,14 @@ const title = 'Physics Alumni Society';
     </div>
   </section>
 
-  <a class="archive" href={url('gallery')}>
+  <a class="archive ring-in" href={url('gallery')}>
     <Picture src={archive} formats={['avif', 'webp']} widths={[640, 1024, 1600, 2048]} sizes="100vw" alt="A black and white department group photograph" />
     <span>Open the gallery</span>
   </a>
 </Base>
 <style>
-  .hero { position: relative; display: flex; align-items: flex-end; min-height: min(46rem, calc(100svh - 4.5rem)); }
-  .hero-text { position: relative; z-index: 2; padding-block: 6rem 5rem; pointer-events: none; text-shadow: 0 1px 18px #10201f; }
+  .hero { position: relative; display: flex; align-items: flex-end; min-height: min(60rem, calc(100svh - 4.5rem)); }
+  .hero-text { position: relative; z-index: 2; padding-block: 4rem 9.5rem; pointer-events: none; text-shadow: 0 1px 18px #10201f; }
   .hero-text a { pointer-events: auto; text-shadow: none; }
   h1 { max-width: 11ch; font-size: clamp(2.8rem, 9vw, 6.5rem); line-height: .98; }
   .word { display: inline-block; white-space: nowrap; }
@@ -96,10 +95,12 @@ const title = 'Physics Alumni Society';
   .meet { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 2px solid var(--sodium); width: fit-content; }
   .meet p { margin: 0; }
   .meet strong { color: var(--sodium); font-size: 1.3rem; }
-  .tribute .copy { position: sticky; top: 6rem; }
-  @media (max-width: 52rem) { .tribute .copy { position: static; } }
+  .tribute { padding-top: 0; }
+  .bio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem clamp(2rem, 6vw, 5rem); padding-top: clamp(2rem, 6vw, 5rem); }
+  .bio .lede { font-size: clamp(1.4rem, 2.6vw, 2rem); line-height: 1.4; }
   blockquote { margin: 0 0 1rem; }
-  blockquote p { font: italic 400 clamp(1.5rem, 3.4vw, 2.4rem)/1.4 var(--serif); color: var(--maroon); }
+  blockquote p { font: italic 400 clamp(1.8rem, 4.8vw, 4rem)/1.25 var(--serif); color: var(--maroon); max-width: 30ch; letter-spacing: -.01em; }
+  blockquote :global(.w) { color: color-mix(in srgb, var(--maroon) calc(var(--on) * 100%), #6f7a78); }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 2rem 0 0; }
   .stats div { display: flex; flex-direction: column-reverse; border-top: 1px solid var(--line); padding-top: .6rem; }
   dt { font-size: .95rem; color: var(--slate); }
@@ -113,3 +114,17 @@ const title = 'Physics Alumni Society';
     @keyframes compress { 40% { font-stretch: 78%; } 70% { font-stretch: 125%; } }
   }
 </style>
+<script>
+  // The memoir line lights up word by word as you read down the page.
+  const p = document.querySelector<HTMLElement>('[data-words]')!;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const words = p.textContent!.trim().split(/\s+/).map((w) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; return s; });
+    p.replaceChildren(...words.flatMap((w) => [w, ' ']));
+    const update = () => {
+      const r = p.getBoundingClientRect(), k = (innerHeight * .88 - r.top) / (innerHeight * .5) * words.length;
+      if (r.bottom > -200 && r.top < innerHeight + 200) words.forEach((w, i) => w.style.setProperty('--on', String(Math.min(1, Math.max(0, k - i)))));
+    };
+    words.forEach((w) => w.style.setProperty('--on', '0'));
+    addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+  }
+</script>

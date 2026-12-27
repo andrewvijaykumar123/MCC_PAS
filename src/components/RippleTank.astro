@@ -1,135 +1,235 @@
 ---
+const decades = ['1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', '2010s'];
 ---
-<div class="tank" data-tank>
-  <canvas aria-hidden="true"></canvas>
-  <button type="button" class="tank-toggle" aria-pressed="false" hidden>Pause water</button>
+<div class="tank" data-tank><canvas aria-hidden="true"></canvas></div>
+<div class="dippers">
+  <p id="dip-hint">Each decade of alumni is a wave source. Switch one off, or touch the water.</p>
+  <button type="button" class="pause" data-pause hidden>Pause</button>
+  <div class="row" role="group" aria-labelledby="dip-hint">
+    {decades.map((d) => <button type="button" aria-pressed="true" data-source><span>{d}</span></button>)}
+  </div>
 </div>
 <style>
   .tank { position: absolute; inset: 0; overflow: hidden;
-    background: repeating-radial-gradient(circle at 72% 38%, #10201f 0 26px, #17302d 40px, #10201f 54px); }
+    background: repeating-radial-gradient(circle at 50% 100%, #10201f 0 22px, #1b3a36 34px, #10201f 46px); }
   canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
-  .tank-toggle { position: absolute; right: 1rem; bottom: 1rem; z-index: 3; min-height: 2.75rem; padding: .4rem 1rem; border-radius: 999px;
-    border: 1px solid #a9b8b5; background: #10201fcc; color: #f3f5f4; font: 500 .85rem var(--display); cursor: pointer; }
+  .dippers { position: absolute; inset: auto 0 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.1rem 1rem; padding: 0 var(--gutter); pointer-events: none; }
+  .dippers p { margin: 0; font-size: .95rem; color: var(--on-deep); text-shadow: 0 0 10px #10201f, 0 0 4px #10201f; }
+  .dippers button { pointer-events: auto; font: 600 .9rem var(--display); color: var(--on-deep); cursor: pointer; border: 0; background: none; }
+  .pause { min-height: 2.5rem; padding: 0 1rem; border-radius: 99px; background: #10201fd9 !important; border: 1px solid var(--on-deep-soft) !important; }
+  .row { flex: none; width: calc(100% + 2 * var(--gutter)); display: grid; grid-template-columns: repeat(8, 1fr); margin-inline: calc(var(--gutter) * -1); background: #0b1716; }
+  .row button { min-height: 3.4rem; padding: 0; position: relative; font-variant-numeric: tabular-nums; transition: color var(--t-base); }
+  .row button::before { content: ''; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--sodium); box-shadow: 0 0 0 5px #f0b32338; transition: transform var(--t-base) var(--ease-spring), background var(--t-base); }
+  .row button:hover::before { transform: scale(1.5); }
+  .row button[aria-pressed='false'] { color: var(--on-deep-soft); }
+  .row button[aria-pressed='false']::before { background: #3d5551; box-shadow: none; transform: scale(.7); }
+  @media (max-width: 40rem) { .row button { font-size: .78rem; } .dippers p { font-size: .85rem; max-width: 15rem; } }
 </style>
 <script>
+  // A real 2D wave-equation solver. The headline is a solid obstacle, so waves reflect off and bend around its letters.
   const host = document.querySelector<HTMLElement>('[data-tank]')!;
   const hero = host.parentElement!;
   const canvas = host.querySelector('canvas')!;
-  const button = host.querySelector('button')!;
-  const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
+  const pause = hero.querySelector<HTMLButtonElement>('[data-pause]')!;
+  const dippers = [...hero.querySelectorAll<HTMLButtonElement>('[data-source]')];
+  const title = hero.querySelector<HTMLElement>('h1')!;
+  const copy = hero.querySelector<HTMLElement>('.hero-text')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
 
-  const vert = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
-  // Eight sources (one per decade) plus up to six drops made by the visitor.
-  const frag = `
-  precision mediump float;
-  uniform vec2 res; uniform float t; uniform vec3 drop[6];
-  float wave(vec2 p, vec2 s, float age, float fall){
-    float d = distance(p, s);
-    float front = smoothstep(0.0, 0.12, age * 0.55 - d);
-    return sin(d * 52.0 - age * 5.2) * front / (1.0 + d * fall);
-  }
+  const VERT = `#version 300 es
+  in vec2 p; out vec2 uv; void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+  const STEP = `#version 300 es
+  precision highp float;
+  uniform sampler2D s, wall; uniform vec3 src[8]; uniform vec4 poke; uniform vec2 size;
+  in vec2 uv; out vec4 o;
+  float at(ivec2 c){ return texelFetch(s, clamp(c, ivec2(0), ivec2(size) - 1), 0).r; }
   void main(){
-    vec2 p = gl_FragCoord.xy / res.y;
-    float w = res.x / res.y;
-    float h = 0.0;
-    for (int i = 0; i < 8; i++){
-      float f = float(i) / 7.0;
-      vec2 s = vec2(w * (0.06 + 0.88 * f), 0.93 - 0.2 * sin(f * 3.14159));
-      h += wave(p, s, t - float(i) * 0.22, 1.2) * 0.36;
-    }
-    for (int i = 0; i < 6; i++){
-      float age = t - drop[i].z;
-      if (drop[i].z > 0.0 && age < 4.0) h += wave(p, drop[i].xy, age, 5.0) * (1.0 - age / 4.0) * 1.4;
-    }
-    vec3 deep = vec3(0.063, 0.125, 0.122);
-    vec3 water = vec3(0.16, 0.40, 0.37);
-    vec3 sodium = vec3(0.94, 0.70, 0.14);
-    // Sharpened crests, so the pattern reads as light through water.
-    float crest = pow(clamp(h * 1.25, 0.0, 1.0), 1.6);
-    vec3 c = mix(deep, water, crest);
-    c = mix(c, sodium, smoothstep(0.55, 1.1, h));
-    c *= 1.0 - clamp(-h, 0.0, 1.0) * 0.45;
-    // Calm the water behind the headline so the text stays readable.
-    float calm = smoothstep(1.0, 0.3, length((gl_FragCoord.xy / res - vec2(0.18, 0.45)) * vec2(1.7, 1.5)));
-    c = mix(c, deep, calm * 0.72);
-    if (w < 1.0) c = mix(c, deep, 0.4);
-    gl_FragColor = vec4(c, 1.0);
+    ivec2 c = ivec2(gl_FragCoord.xy); vec2 q = gl_FragCoord.xy;
+    vec2 m = texelFetch(s, c, 0).rg;
+    float lap = at(c + ivec2(1,0)) + at(c - ivec2(1,0)) + at(c + ivec2(0,1)) + at(c - ivec2(0,1)) - 4. * m.r;
+    vec2 e = min(q, size - q);
+    float damp = .0012 + .09 * pow(1. - smoothstep(0., 22., min(e.x, e.y)), 2.);
+    float h = m.r + (m.r - m.g) * (1. - damp) + .25 * lap;
+    for (int i = 0; i < 8; i++){ vec2 d = q - src[i].xy; h += src[i].z * exp(-dot(d, d) * .22); }
+    vec2 d = q - poke.xy; h += poke.w * exp(-dot(d, d) / (poke.z * poke.z));
+    h *= 1. - texture(wall, uv).r;
+    o = vec4(clamp(h, -4., 4.), m.r, 0., 1.);
+  }`;
+  const SHOW = `#version 300 es
+  precision highp float;
+  uniform sampler2D s; uniform vec2 size; uniform vec4 calm;
+  in vec2 uv; out vec4 o;
+  void main(){
+    vec2 px = 1. / size;
+    float h = texture(s, uv).r;
+    float r = texture(s, uv + vec2(px.x, 0.)).r, l = texture(s, uv - vec2(px.x, 0.)).r;
+    float t = texture(s, uv + vec2(0., px.y)).r, b = texture(s, uv - vec2(0., px.y)).r;
+    vec3 n = normalize(vec3((l - r) * 2.6, (b - t) * 2.6, 1.));
+    float focus = max(0., -(r + l + t + b - 4. * h));       // crests act as lenses and gather light
+    float spec = pow(max(dot(n, normalize(vec3(-.35, .55, .75))), 0.), 26.);
+    vec2 c = (uv - calm.xy) / calm.zw;
+    float quiet = 1. - .74 * smoothstep(1.25, .55, length(c));
+    vec3 deep = vec3(.045, .1, .096), water = vec3(.13, .36, .33), sodium = vec3(.96, .72, .17);
+    float up = smoothstep(-.7, 1.1, h);
+    vec3 col = deep + water * (.04 + 1.05 * up * up) * quiet;
+    col += vec3(.35, .72, .66) * pow(focus * 3.2, 1.6) * .4 * quiet;
+    col = mix(col, sodium, clamp(pow(focus * 5.6, 3.), 0., 1.) * .9 * quiet);
+    col += vec3(.75, .9, .85) * spec * .1 * quiet;
+    o = vec4(col, 1.);
   }`;
 
-  function start(gl: WebGLRenderingContext) {
-    const program = gl.createProgram()!;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return; // CSS rings stay visible
-    gl.useProgram(program);
+  function start(gl: WebGL2RenderingContext) {
+    const float32 = gl.getExtension('EXT_color_buffer_float') && gl.getExtension('OES_texture_float_linear');
+    if (!float32 && !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return;
+    const program = (frag: string) => {
+      const p = gl.createProgram()!;
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
+        const sh = gl.createShader(type)!;
+        gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(p, sh);
+      }
+      gl.bindAttribLocation(p, 0, 'p');
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'shader');
+      return { p, u: (n: string) => gl.getUniformLocation(p, n) };
+    };
+    const step = program(STEP), show = program(SHOW);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const p = gl.getAttribLocation(program, 'p');
-    gl.enableVertexAttribArray(p);
-    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    const uRes = gl.getUniformLocation(program, 'res');
-    const uT = gl.getUniformLocation(program, 't');
-    const uDrop = gl.getUniformLocation(program, 'drop');
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const U = { src: step.u('src'), poke: step.u('poke'), size: step.u('size'), calm: show.u('calm'), size2: show.u('size') };
+    gl.useProgram(step.p); gl.uniform1i(step.u('s'), 0); gl.uniform1i(step.u('wall'), 1);
+    gl.useProgram(show.p); gl.uniform1i(show.u('s'), 0);
 
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
-    const drops = new Float32Array(18);
-    let next = 0, time = 0, last = 0, frame = 0, paused = false, visible = true;
-    let scale = Math.min(devicePixelRatio, 1.5) * 0.75, slow = 0;
+    const tex = () => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    };
+    const field = [tex(), tex()], fbo = [gl.createFramebuffer(), gl.createFramebuffer()];
+    gl.activeTexture(gl.TEXTURE1); const wall = tex(); gl.activeTexture(gl.TEXTURE0);
 
-    function draw(t: number) {
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uT, t);
-      gl.uniform3fv(uDrop, drops);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    let CELL = 2.6;                       // CSS pixels per simulation cell
+    const OMEGA = 0.15;                   // source frequency, radians per step
+    let W = 0, H = 0, now = 0, n = 0, acc = 0, last = 0, frame = 0, slow = 0;
+    let paused = false, visible = true;
+    const src = new Float32Array(24), amp = new Float32Array(8);
+    const pokes: [number, number, number, number][] = [];
+
+    function measure() {
+      const box = canvas.getBoundingClientRect();
+      const mask = document.createElement('canvas');
+      mask.width = W; mask.height = H;
+      const c = mask.getContext('2d')!;
+      c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#fff';
+      const css = getComputedStyle(title);
+      c.font = `${css.fontWeight} ${parseFloat(css.fontSize) / CELL}px "Archivo Variable"`;
+      title.querySelectorAll<HTMLElement>('.word').forEach((word) => {
+        const r = word.getBoundingClientRect(), text = word.textContent!, m = c.measureText(text);
+        const a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent;
+        c.save();
+        c.translate((r.left - box.left) / CELL, ((r.top + r.height / 2 - box.top) / CELL) + (a - d) / 2);
+        c.scale(r.width / CELL / m.width, 1);
+        c.fillText(text, 0, 0);
+        c.restore();
+      });
+      gl.activeTexture(gl.TEXTURE1);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE0);
+      dippers.forEach((b, i) => {
+        const r = b.getBoundingClientRect();
+        src[i * 3] = (r.left + r.width / 2 - box.left) / CELL;
+        src[i * 3 + 1] = (box.bottom - r.top) / CELL;
+      });
+      // Quiet the light behind the paragraph and Meet details, below the headline.
+      const t = title.getBoundingClientRect(), k = copy.getBoundingClientRect();
+      const x1 = Math.min(k.left + 620, box.right), y0 = t.bottom, y1 = k.bottom;
+      gl.useProgram(show.p);
+      gl.uniform4f(U.calm, ((k.left + x1) / 2 - box.left) / box.width, (box.bottom - (y0 + y1) / 2) / box.height, (x1 - k.left) * .62 / box.width, (y1 - y0) * .62 / box.height);
     }
     function size() {
-      canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
-      canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      draw(still.matches ? 9 : time);
+      const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 1.5);
+      if (!w || !h) return;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      W = Math.round(w / CELL); H = Math.round(h / CELL);
+      field.forEach((t, i) => {
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        if (float32) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, W, H, 0, gl.RGBA, gl.FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[i]);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      });
+      measure();
+      if (still.matches) { advance(1100); render(); } else sync();
     }
-    function loop(now: number) {
-      const dt = last ? (now - last) / 1000 : 0.016;
-      last = now;
-      time += Math.min(dt, 0.05);
-      // Drop resolution if the device cannot keep up.
-      slow = dt > 0.024 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 30 && scale > 0.4) { scale *= 0.8; slow = 0; size(); }
-      draw(time);
+    function advance(steps: number) {
+      gl.useProgram(step.p);
+      gl.viewport(0, 0, W, H);
+      gl.uniform2f(U.size, W, H);
+      for (let k = 0; k < steps; k++) {
+        n++;
+        for (let i = 0; i < 8; i++) {
+          const on = dippers[i].getAttribute('aria-pressed') === 'true' && n > 40 + i * 34;
+          amp[i] += ((on ? 1 : 0) - amp[i]) * .012;
+          src[i * 3 + 2] = amp[i] * .2 * Math.sin(n * OMEGA);
+        }
+        gl.uniform3fv(U.src, src);
+        const p = pokes.shift();
+        gl.uniform4f(U.poke, ...(p ?? [0, 0, 1, 0]) as [number, number, number, number]);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo[1 - now]);
+        gl.bindTexture(gl.TEXTURE_2D, field[now]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        now = 1 - now;
+      }
+    }
+    function render() {
+      gl.useProgram(show.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(U.size2, W, H);
+      gl.bindTexture(gl.TEXTURE_2D, field[now]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function loop(t: number) {
+      const dt = last ? Math.min((t - last) / 1000, .05) : 1 / 60;
+      last = t;
+      acc += dt * 240;                    // same wave speed on 60 Hz and 120 Hz screens
+      const steps = Math.min(Math.floor(acc), 10);
+      acc -= Math.floor(acc) ;
+      advance(steps);
+      render();
+      slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 40 && CELL < 5) { CELL *= 1.35; slow = 0; size(); }
       frame = requestAnimationFrame(loop);
     }
     function sync() {
-      const run = !paused && visible && !document.hidden && !still.matches;
+      const run = W > 0 && !paused && visible && !document.hidden && !still.matches;
       if (run && !frame) { last = 0; frame = requestAnimationFrame(loop); }
       if (!run && frame) { cancelAnimationFrame(frame); frame = 0; }
-      button.hidden = still.matches;
-      if (still.matches) draw(9);
+      pause.hidden = still.matches;
     }
-    function addDrop(e: PointerEvent) {
-      const r = canvas.getBoundingClientRect();
-      drops.set([(e.clientX - r.left) / r.height, (r.bottom - e.clientY) / r.height, time], next * 3);
-      next = (next + 1) % 6;
-    }
-    let lastMove = 0;
-    hero.addEventListener('pointerdown', addDrop);
-    hero.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse' && performance.now() - lastMove > 260) { lastMove = performance.now(); addDrop(e); }
-    });
-    button.addEventListener('click', () => {
-      paused = !paused;
-      button.setAttribute('aria-pressed', String(paused));
-      button.textContent = paused ? 'Play water' : 'Pause water';
-      sync();
-    });
+    const drop = (e: PointerEvent, r: number, a: number) => {
+      const b = canvas.getBoundingClientRect();
+      if (pokes.length < 8) pokes.push([(e.clientX - b.left) / CELL, (b.bottom - e.clientY) / CELL, r, a]);
+    };
+    hero.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('a,button')) drop(e, 5, 2.6); });
+    hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') drop(e, 3.4, .13 * Math.min(3, Math.hypot(e.movementX, e.movementY) / 6)); });
+    dippers.forEach((b) => b.addEventListener('click', () => {
+      b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+      if (still.matches) { advance(1100); render(); }
+    }));
+    pause.addEventListener('click', () => { paused = !paused; pause.textContent = paused ? 'Play' : 'Pause'; sync(); });
     new ResizeObserver(size).observe(canvas);
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(host);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }).observe(host);
     document.addEventListener('visibilitychange', sync);
     still.addEventListener('change', () => { size(); sync(); });
+    document.fonts.ready.then(measure);
+    setTimeout(measure, 2800);            // after the headline's opening animation settles
     sync();
   }
   if (gl) start(gl);

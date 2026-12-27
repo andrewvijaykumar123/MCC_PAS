@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import Donors from '../components/Donors.astro';
 import Scholarships from '../components/Scholarships.astro';
 import kmk from '../assets/img/kmk_1.jpg';
@@ -11,7 +12,9 @@ import funds from '../data/funds.json';
 import { url, EMAIL, PAY_URL, inr } from '../site';
 ---
 <Base title="Giving" description="Contribute to the Prof. Dr. B.M. Arthur Endowment Fund, and see the donors and scholarships of the Physics Alumni Society, MCC.">
-  <div class="wrap page-head"><h1>Giving back to the department</h1></div>
+  <PageHead title="Giving back to the department" lede="What one generation gives, the next one receives." stage="cradle" caption="Newton's cradle: pull a ball, or several, and let go. What goes in at one end comes out at the other.">
+    <div class="actions"><a class="btn" href="#arthur-fund">Contribute to the Arthur Fund</a></div>
+  </PageHead>
 
   <section id="arthur-fund">
     <div class="wrap">
