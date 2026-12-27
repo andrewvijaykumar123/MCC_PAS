@@ -1,0 +1,42 @@
+---
+import { Image } from 'astro:assets';
+import portrait from '../assets/img/bma_portrait.jpg';
+const marks = [
+  [1927, 'Born in Tranquebar'], [1942, 'Enters Madras Christian College'], [1950, 'Begins teaching Physics'],
+  [1985, 'Retires from the faculty'], [2010, 'Physics Alumni Society is founded'], [2027, 'We celebrate his 100th birthday'],
+] as const;
+const lit = new Set<number>(marks.map(([y]) => y));
+const rings = Array.from({ length: 100 }, (_, i) => ({ year: 1928 + i, r: 112 + i * 2.85, i }));
+---
+<div class="century">
+  <div class="dial">
+    <svg viewBox="-400 -400 800 800" aria-hidden="true">
+      {rings.map(({ year, r, i }) => (
+        <circle r={r} class:list={['ring', { mark: lit.has(year) }]} style={`--i:${i}`} />
+      ))}
+    </svg>
+    <Image src={portrait} alt="Prof. Dr. B.M. Arthur" widths={[220, 340]} sizes="220px" class="portrait" />
+  </div>
+  <ol class="years">
+    {marks.map(([y, what]) => <li><b>{y}</b><span>{what}</span></li>)}
+  </ol>
+</div>
+<style>
+  .century { view-timeline: --century block; }
+  .dial { position: relative; aspect-ratio: 1; width: 100%; max-width: 38rem; margin-inline: auto; display: grid; place-items: center; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring { fill: none; stroke: #7fa39d; stroke-width: 1; opacity: calc(.55 - var(--i) * .0045); transform-box: fill-box; transform-origin: center; }
+  .ring.mark { stroke: var(--sodium); stroke-width: 2.4; opacity: .95; }
+  .dial :global(.portrait) { position: relative; width: 25%; aspect-ratio: 1; object-fit: cover; object-position: 50% 12%; border-radius: 50%;
+    view-transition-name: arthur; }
+  .years { list-style: none; padding: 0; margin: 2rem 0 0; }
+  .years li { display: grid; grid-template-columns: 5rem 1fr; padding: .55rem 0; border-top: 1px solid #ffffff22; }
+  .years b { color: var(--sodium); font-variant-numeric: tabular-nums; }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ring { animation: ring-in linear both; animation-timeline: --century;
+        animation-range: cover calc(4% + var(--i) * .36%) cover calc(14% + var(--i) * .36%); }
+      @keyframes ring-in { from { opacity: 0; transform: scale(.86); } }
+    }
+  }
+</style>

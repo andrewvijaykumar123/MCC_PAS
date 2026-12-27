@@ -1,0 +1,55 @@
+---
+import lectures from '../data/lectures.json';
+import { longDate } from '../site';
+interface Props { limit?: number }
+const list = lectures.slice(0, Astro.props.limit ?? lectures.length);
+---
+<ul class="lectures">
+  {list.map((l) => (
+    <li data-recorded={l.video ? 'yes' : 'no'} data-text={`${l.speaker} ${l.date.slice(0, 4)}`.toLowerCase()}>
+      <span class="n" aria-hidden="true">{l.n}</span>
+      <span class="who"><strong>{l.speaker}</strong><span class="muted">Lecture {l.n}, {longDate(l.date)}</span></span>
+      {l.video ? (
+        <a class="btn ghost play" href={`https://youtu.be/${l.video}`} data-video={l.video} data-title={l.speaker}>
+          Play<span class="visually-hidden"> lecture by {l.speaker}</span>
+        </a>
+      ) : <span class="muted">Not recorded</span>}
+    </li>
+  ))}
+</ul>
+<dialog class="player" aria-label="Lecture recording">
+  <div class="frame"></div>
+  <form method="dialog"><button class="btn">Close</button></form>
+</dialog>
+<style>
+  .lectures { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 3.5rem 1fr auto; align-items: center; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+  li[hidden] { display: none; }
+  .n { font-size: 2rem; font-weight: 300; font-stretch: 70%; color: var(--maroon); }
+  .who { display: grid; }
+  .player { width: min(96vw, 64rem); padding: .75rem; border: 0; border-radius: .75rem; background: var(--deep); }
+  .player::backdrop { background: #000c; }
+  .frame { aspect-ratio: 16 / 9; }
+  .frame :global(iframe) { width: 100%; height: 100%; border: 0; }
+  form { display: flex; justify-content: flex-end; margin-top: .75rem; }
+  form .btn { background: var(--sodium); border-color: var(--sodium); color: var(--deep); }
+  @media (max-width: 34rem) { li { grid-template-columns: 2.5rem 1fr; } li > :last-child { grid-column: 2; justify-self: start; } }
+</style>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.player')!;
+  const frame = dialog.querySelector('.frame')!;
+  document.querySelectorAll<HTMLAnchorElement>('a[data-video]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1`;
+      iframe.title = `Lecture by ${link.dataset.title}`;
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.replaceChildren(iframe);
+      dialog.showModal();
+    });
+  });
+  dialog.addEventListener('close', () => frame.replaceChildren());
+</script>

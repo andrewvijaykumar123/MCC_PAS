@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import LectureList from '../components/LectureList.astro';
+import meets from '../data/meets.json';
+import { url, MEET } from '../site';
+---
+<Base title="Events" description="Prof. K.M. Karunakaran Endowment Lectures and Physics Alumni Meets at Madras Christian College.">
+  <div class="wrap page-head"><h1>Events</h1></div>
+  <section>
+    <div class="wrap">
+      <h2>Next: {MEET.title}</h2>
+      <p>{MEET.date}, {MEET.venue}.</p>
+      <div class="actions"><a class="btn" href={url('meet-2027')}>See details</a></div>
+    </div>
+  </section>
+  <section>
+    <div class="wrap narrow">
+      <h2>Prof. K.M. Karunakaran Endowment Lectures</h2>
+      <div class="filters">
+        <label class="visually-hidden" for="q">Search by speaker or year</label>
+        <input id="q" class="field" type="search" placeholder="Search by speaker or year" />
+        <label><input id="rec" type="checkbox" /> Recorded only</label>
+      </div>
+      <p id="none" role="status" class="muted"></p>
+      <LectureList />
+    </div>
+  </section>
+  <section>
+    <div class="wrap narrow">
+      <h2>Physics Alumni Meets</h2>
+      <ul class="facts">{meets.map((m) => <li><strong>{m.n}</strong><span>{m.date}</span></li>)}</ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+</style>
+<script>
+  const q = document.querySelector<HTMLInputElement>('#q')!;
+  const rec = document.querySelector<HTMLInputElement>('#rec')!;
+  const none = document.querySelector('#none')!;
+  const rows = [...document.querySelectorAll<HTMLElement>('li[data-recorded]')];
+  function filter() {
+    let shown = 0;
+    for (const row of rows) {
+      row.hidden = !row.dataset.text!.includes(q.value.trim().toLowerCase()) || (rec.checked && row.dataset.recorded === 'no');
+      if (!row.hidden) shown++;
+    }
+    none.textContent = shown ? '' : 'No lectures match. Try another name or year.';
+  }
+  q.addEventListener('input', filter);
+  rec.addEventListener('change', filter);
+</script>

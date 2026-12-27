@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import { EMAIL } from '../site';
+---
+<Base title="Contact" description="Contact the Physics Alumni Society, Madras Christian College, Chennai.">
+  <div class="wrap page-head">
+    <h1>Contact us</h1>
+    <p class="lede">For questions about the Alumni Meet, contributions, or to reconnect with the department.</p>
+  </div>
+  <section>
+    <div class="wrap">
+      <p><a class="btn" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+      <address>Physics Alumni Society<br />Department of Physics<br />Madras Christian College<br />Chennai, Tamil Nadu, India</address>
+      <p><a href="https://www.google.com/maps/search/?api=1&query=Madras+Christian+College+Tambaram">Open the campus in Maps</a></p>
+    </div>
+  </section>
+</Base>
+<style> address { font-style: normal; margin-block: 2rem; } </style>

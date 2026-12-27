@@ -1,0 +1,31 @@
+---
+import { url } from '../site';
+const items = [
+  ['meet-2027', 'Alumni Meet'], ['events', 'Events'], ['contributions', 'Giving'], ['articles', 'Stories'],
+  ['gallery', 'Gallery'], ['committee', 'Committee'], ['about', 'About'], ['contact', 'Contact'],
+];
+const here = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '');
+const current = (p: string) =>
+  here.endsWith(`/${p}`) || (p === 'articles' && /\/(BMA|VAS)$/.test(here)) ? 'page' : undefined;
+---
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href={url()}>
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#612d13" stroke-width="1.8">
+        <circle cx="18" cy="18" r="3" fill="#612d13" /><circle cx="18" cy="18" r="9" /><circle cx="18" cy="18" r="16" opacity=".45" />
+      </svg>
+      <span>Physics Alumni Society<small>Madras Christian College</small></span>
+    </a>
+    <nav class="nav-desktop" aria-label="Main">
+      <ul class="nav-list">{items.map(([p, label]) => <li><a href={url(p)} aria-current={current(p)}>{label}</a></li>)}</ul>
+    </nav>
+    <button class="btn ghost menu-btn" popovertarget="menu">Menu</button>
+  </div>
+</header>
+<nav id="menu" class="sheet" popover aria-label="Menu">
+  <button class="btn" popovertarget="menu" popovertargetaction="hide">Close</button>
+  <ul>
+    <li><a href={url()}>Home</a></li>
+    {items.map(([p, label]) => <li><a href={url(p)} aria-current={current(p)}>{label}</a></li>)}
+  </ul>
+</nav>
